@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pyo
+.env
+data/trades.csv
+data/bot.log
+data/bot.log.1
+data/restarts.log
+data/debug_out.log
+data/debug_stderr.log
+data/debug_stdout.log
