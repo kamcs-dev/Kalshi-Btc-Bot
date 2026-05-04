@@ -36,7 +36,7 @@ KALSHI_FEE_PER_CONTRACT = 0.07
 MAX_SPREAD               = 0.10   # 10 percentage points
 BOUNDARY_DISTANCE        = 50.0   # dollars from bracket edge
 BOUNDARY_FLIP_P          = 0.20   # probability of outcome flip near boundary
-MAX_PENDING              = 5      # maximum open paper trades at any time
+MAX_PENDING              = 10     # maximum open paper trades at any time
 
 CSV_FIELDS = [
     "timestamp",
