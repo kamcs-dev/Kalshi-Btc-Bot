@@ -1,0 +1,340 @@
+"""Kalshi event-contract poller for active KXBTC/KXETH price markets.
+
+Discovery run every market_refresh_seconds (default 30s): walks all pages,
+builds the full market list. Price refresh runs every poll_interval (default
+2s): re-fetches page 1 of each series and updates yes_bid/yes_ask/midpoint
+on already-known markets. Page 1 is sorted by closest expiry, so the most
+actionable markets stay fresh.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+import re
+import time
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from typing import Dict, List, Optional, Tuple
+
+import aiohttp
+
+log = logging.getLogger(__name__)
+
+SERIES: Tuple[str, ...] = ("KXBTC", "KXETH")
+
+
+# ---------------------------------------------------------------------------
+# Parsing helpers
+# ---------------------------------------------------------------------------
+
+def _parse_dollars(val: object) -> Optional[float]:
+    if val is None:
+        return None
+    try:
+        return float(val)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+
+
+def _parse_expiry(raw: dict) -> Optional[datetime]:
+    """Prefer close_time (market closes to new bets); fall back to expiration."""
+    ts = (
+        raw.get("close_time")
+        or raw.get("expected_expiration_time")
+        or raw.get("expiration_time")
+    )
+    if not ts:
+        return None
+    try:
+        return datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def _parse_side(raw: dict) -> str:
+    """Return 'ABOVE', 'BELOW', 'BRACKET', or 'UNKNOWN'."""
+    strike_type = (raw.get("strike_type") or "").lower()
+    if strike_type == "greater":
+        return "ABOVE"
+    if strike_type in ("less", "lesser"):
+        return "BELOW"
+    if strike_type == "between":
+        return "BRACKET"
+    # Fallback: read subtitle text.
+    subtitle = (raw.get("subtitle") or raw.get("yes_sub_title") or "").lower()
+    if "or above" in subtitle:
+        return "ABOVE"
+    if "or below" in subtitle:
+        return "BELOW"
+    if " to " in subtitle:
+        return "BRACKET"
+    return "UNKNOWN"
+
+
+def _midpoint(bid: Optional[float], ask: Optional[float]) -> Optional[float]:
+    if bid is not None and ask is not None:
+        return (bid + ask) / 2.0
+    return bid if bid is not None else ask
+
+
+BRACKET_WIDTH = 250.0
+
+
+def _build_market(raw: dict) -> Optional[KalshiMarket]:
+    ticker = raw.get("ticker")
+    if not ticker:
+        return None
+
+    side = _parse_side(raw)
+
+    # Only process bracket markets — ABOVE/BELOW require a different model.
+    if side != "BRACKET":
+        return None
+
+    # floor_strike is the lower bound of the $250 range.
+    floor = raw.get("floor_strike")
+    strike: Optional[float] = None
+    if floor is not None:
+        try:
+            strike = float(floor)
+        except (TypeError, ValueError):
+            pass
+    if strike is None:
+        m = re.search(r"-[BT]([\d.]+)$", ticker)
+        if m:
+            try:
+                strike = float(m.group(1))
+            except ValueError:
+                pass
+    if strike is None:
+        return None
+
+    yes_bid = _parse_dollars(raw.get("yes_bid_dollars"))
+    yes_ask = _parse_dollars(raw.get("yes_ask_dollars"))
+
+    return KalshiMarket(
+        ticker=ticker,
+        title=raw.get("title") or ticker,
+        side=side,
+        strike=strike,
+        ceiling=strike + BRACKET_WIDTH,
+        yes_bid=yes_bid,
+        yes_ask=yes_ask,
+        midpoint=_midpoint(yes_bid, yes_ask),
+        expiration=_parse_expiry(raw),
+        last_updated=time.time(),
+        raw=raw,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Data model
+# ---------------------------------------------------------------------------
+
+@dataclass
+class KalshiMarket:
+    ticker: str
+    title: str
+    side: str               # "BRACKET" (only type we process now)
+    strike: float           # lower bound of the $250 range
+    ceiling: float          # upper bound = strike + 250
+    yes_bid: Optional[float]
+    yes_ask: Optional[float]
+    midpoint: Optional[float]
+    expiration: Optional[datetime]
+    last_updated: float = 0.0
+    raw: dict = field(default_factory=dict)
+
+    @property
+    def display_name(self) -> str:
+        subtitle = self.raw.get("subtitle") or self.raw.get("yes_sub_title") or ""
+        series = self.ticker.split("-")[0]
+        return f"{subtitle} [{series}]" if subtitle else self.ticker
+
+    @property
+    def spread(self) -> Optional[float]:
+        if self.yes_bid is not None and self.yes_ask is not None:
+            return self.yes_ask - self.yes_bid
+        return None
+
+    @property
+    def seconds_to_expiry(self) -> Optional[float]:
+        if self.expiration is None:
+            return None
+        return (self.expiration - datetime.now(timezone.utc)).total_seconds()
+
+
+# ---------------------------------------------------------------------------
+# Feed
+# ---------------------------------------------------------------------------
+
+class KalshiFeed:
+    """Polls Kalshi KXBTC/KXETH markets for live YES/NO quotes."""
+
+    def __init__(
+        self,
+        base_url: str,
+        poll_interval: float,
+        market_refresh_seconds: int,
+        series: Tuple[str, ...] = SERIES,
+        max_hours_to_expiry: float = 4.0,
+    ):
+        self.base_url = base_url.rstrip("/")
+        self.poll_interval = max(poll_interval, 2.0)
+        self.market_refresh_seconds = market_refresh_seconds
+        self.series = series
+        self.max_hours_to_expiry = max_hours_to_expiry
+        self.markets: Dict[str, KalshiMarket] = {}
+        self._session: Optional[aiohttp.ClientSession] = None
+        self._last_refresh = 0.0
+        self._last_error: Optional[str] = None
+        self._connected = False
+
+    @property
+    def connected(self) -> bool:
+        return self._connected
+
+    @property
+    def last_error(self) -> Optional[str]:
+        return self._last_error
+
+    MAX_TRADEABLE_SPREAD  = 0.10  # 10 percentage points
+    MAX_HOURS_TO_EXPIRY   = 4.0  # default; overridden via constructor
+
+    @property
+    def active_markets(self) -> List[KalshiMarket]:
+        """All bracket markets with a fresh quote (used for display)."""
+        stale_cutoff = time.time() - 120.0
+        return [
+            m for m in self.markets.values()
+            if m.midpoint is not None
+            and m.side == "BRACKET"
+            and m.last_updated > stale_cutoff
+        ]
+
+    @property
+    def tradeable_markets(self) -> List[KalshiMarket]:
+        """active_markets filtered to tradeable contracts only.
+
+        Filters applied (in addition to active_markets base filters):
+          - yes_ask > 0
+          - spread <= MAX_TRADEABLE_SPREAD (10pp)
+          - seconds_to_expiry <= max_hours_to_expiry * 3600
+            (excludes 24-hour daily contracts whose sigma is too wide
+            for $250 brackets to carry meaningful implied probability)
+
+        active_markets is kept unfiltered so the dashboard can still
+        display all brackets near the current price.
+        """
+        max_secs = self.max_hours_to_expiry * 3600.0
+        return [
+            m for m in self.active_markets
+            if m.yes_ask is not None
+            and m.yes_ask > 0
+            and (m.spread is None or m.spread <= self.MAX_TRADEABLE_SPREAD)
+            and m.seconds_to_expiry is not None
+            and 0 < m.seconds_to_expiry <= max_secs
+        ]
+
+    async def run(self) -> None:
+        timeout = aiohttp.ClientTimeout(total=15)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            self._session = session
+            while True:
+                try:
+                    if time.time() - self._last_refresh > self.market_refresh_seconds:
+                        await self._refresh_markets()
+                    else:
+                        await self._refresh_prices()
+                    self._connected = True
+                    self._last_error = None
+                except aiohttp.ClientError as exc:
+                    self._connected = False
+                    self._last_error = f"HTTP error: {exc}"
+                    log.warning("Kalshi request failed: %s", exc)
+                except asyncio.TimeoutError:
+                    self._connected = False
+                    self._last_error = "Kalshi request timed out"
+                    log.warning("Kalshi request timed out")
+                except Exception as exc:  # noqa: BLE001
+                    self._connected = False
+                    self._last_error = f"Unexpected: {exc}"
+                    log.exception("Kalshi loop error")
+                await asyncio.sleep(self.poll_interval)
+
+    async def _fetch_page(self, series: str, cursor: str = "") -> Tuple[List[dict], str]:
+        assert self._session is not None
+        params: dict = {"series_ticker": series, "status": "open", "limit": 100}
+        if cursor:
+            params["cursor"] = cursor
+        async with self._session.get(f"{self.base_url}/markets", params=params) as resp:
+            if resp.status != 200:
+                log.warning("Kalshi /markets HTTP %s for series=%s", resp.status, series)
+                return [], ""
+            payload = await resp.json()
+        return payload.get("markets") or [], payload.get("cursor") or ""
+
+    async def _refresh_markets(self) -> None:
+        """Additive discovery: merge new markets in, evict only confirmed-expired ones.
+
+        Replaces the old full-replacement approach which caused valid markets to
+        vanish when the Kalshi API returned inconsistent pagination results.
+        Strategy:
+          1. Walk up to 10 pages per series; upsert every market found.
+          2. After the fetch, remove markets whose expiration has passed — these
+             are definitively closed and will never trade again.
+          3. Markets not returned by this pass but not yet expired are kept as-is;
+             they may reappear on the next discovery cycle.
+        """
+        try:
+            log.info("Kalshi: running full market discovery")
+            seen_this_pass: set[str] = set()
+
+            for series in self.series:
+                cursor = ""
+                for _ in range(10):
+                    raws, cursor = await self._fetch_page(series, cursor)
+                    for raw in raws:
+                        m = _build_market(raw)
+                        if m is None:
+                            continue
+                        # Preserve last_updated from existing entry so the staleness
+                        # check in active_markets reflects the last real price update.
+                        if m.ticker in self.markets:
+                            m.last_updated = self.markets[m.ticker].last_updated
+                        self.markets[m.ticker] = m
+                        seen_this_pass.add(m.ticker)
+                    if not cursor:
+                        break
+
+            # Evict markets whose expiration is confirmed in the past.
+            now = datetime.now(timezone.utc)
+            expired = [
+                ticker for ticker, m in self.markets.items()
+                if m.expiration is not None and m.expiration <= now
+            ]
+            for ticker in expired:
+                del self.markets[ticker]
+
+            log.info("Kalshi: discovery complete")
+            self._last_refresh = time.time()
+        except Exception as exc:
+            log.exception("_refresh_markets crashed: %s", exc)
+
+    async def _refresh_prices(self) -> None:
+        """Fast update: fetch page 1 per series (nearest-expiry markets), update quotes."""
+        for series in self.series:
+            raws, _ = await self._fetch_page(series)
+            for raw in raws:
+                ticker = raw.get("ticker")
+                if not ticker or ticker not in self.markets:
+                    continue
+                m = self.markets[ticker]
+                bid = _parse_dollars(raw.get("yes_bid_dollars"))
+                ask = _parse_dollars(raw.get("yes_ask_dollars"))
+                if bid is None and ask is None:
+                    continue
+                m.yes_bid = bid
+                m.yes_ask = ask
+                m.midpoint = _midpoint(bid, ask)
+                m.last_updated = time.time()

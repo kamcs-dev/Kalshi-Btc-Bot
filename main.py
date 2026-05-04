@@ -1,0 +1,121 @@
+"""Entry point — wires the feeds, engine, simulator, and dashboard together."""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import logging
+import sys
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
+
+from config import SETTINGS
+from engine.arbitrage import ArbitrageEngine
+from engine.simulator import Simulator
+from feeds.binance import BinancePriceFeed
+from feeds.kalshi import KalshiFeed
+from ui.dashboard import Dashboard, run_dashboard
+
+log = logging.getLogger(__name__)
+
+
+def parse_args() -> argparse.Namespace:
+    p = argparse.ArgumentParser(description="Kalshi BTC paper trading bot")
+    p.add_argument("--threshold", type=float, default=SETTINGS.divergence_threshold,
+                   help="Divergence threshold to fire a signal (e.g. 0.15)")
+    p.add_argument("--window", type=int, default=SETTINGS.momentum_window_seconds,
+                   help="BTC momentum window in seconds")
+    p.add_argument("--no-ui", action="store_true", help="Disable rich dashboard (log mode only)")
+    return p.parse_args()
+
+
+def setup_logging(use_ui: bool) -> None:
+    log_dir = Path(__file__).resolve().parent / "data"
+    log_dir.mkdir(exist_ok=True)
+    handlers: list[logging.Handler] = [
+        RotatingFileHandler(log_dir / "bot.log", maxBytes=2_000_000, backupCount=3)
+    ]
+    if not use_ui:
+        handlers.append(logging.StreamHandler(sys.stderr))
+    import os
+    level = getattr(logging, os.environ.get("LOG_LEVEL", "INFO").upper(), logging.INFO)
+    logging.basicConfig(
+        level=level,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        handlers=handlers,
+    )
+
+
+async def signal_loop(engine: ArbitrageEngine, simulator: Simulator, binance: BinancePriceFeed) -> None:
+    while True:
+        try:
+            signals = engine.evaluate()
+            if signals:
+                simulator.handle(signals)
+            simulator.resolve_pending(binance.current_price)
+        except Exception:  # noqa: BLE001
+            logging.exception("Signal loop iteration failed")
+        await asyncio.sleep(1.0)
+
+
+async def status_loop(
+    binance: BinancePriceFeed,
+    kalshi: KalshiFeed,
+    simulator: Simulator,
+) -> None:
+    """Periodic heartbeat so --no-ui runs show liveness in the log."""
+    while True:
+        await asyncio.sleep(30.0)
+        price = binance.current_price
+        active = len(kalshi.active_markets)
+        log.info(
+            "Heartbeat: btc=$%.2f  active_markets=%d  signals=%d  pnl=$%.2f",
+            price or 0.0, active, simulator.total_signals, simulator.cumulative_pnl,
+        )
+
+
+async def amain(args: argparse.Namespace) -> None:
+    binance = BinancePriceFeed(SETTINGS.binance_ws_url, args.window)
+    kalshi = KalshiFeed(
+        SETTINGS.kalshi_base_url,
+        SETTINGS.poll_interval_seconds,
+        SETTINGS.market_refresh_seconds,
+        max_hours_to_expiry=SETTINGS.max_hours_to_expiry,
+    )
+    simulator = Simulator(SETTINGS.log_file, SETTINGS.simulated_trade_size_usd, SETTINGS.starting_balance)
+    engine = ArbitrageEngine(binance, kalshi, args.threshold, SETTINGS.min_odds_for_entry)
+
+    tasks = [
+        asyncio.create_task(binance.run(), name="binance"),
+        asyncio.create_task(kalshi.run(), name="kalshi"),
+        asyncio.create_task(signal_loop(engine, simulator, binance), name="signals"),
+        asyncio.create_task(status_loop(binance, kalshi, simulator), name="status"),
+    ]
+    if not args.no_ui:
+        dashboard = Dashboard(binance, kalshi, simulator, engine, args.threshold, args.window, SETTINGS.starting_balance)
+        tasks.append(asyncio.create_task(run_dashboard(dashboard), name="dashboard"))
+
+    try:
+        await asyncio.gather(*tasks)
+    except asyncio.CancelledError:
+        pass
+    finally:
+        for t in tasks:
+            t.cancel()
+        for t in tasks:
+            try:
+                await t
+            except (asyncio.CancelledError, Exception):  # noqa: BLE001
+                pass
+
+
+def main() -> None:
+    args = parse_args()
+    setup_logging(use_ui=not args.no_ui)
+    try:
+        asyncio.run(amain(args))
+    except KeyboardInterrupt:
+        print("\nShutting down.", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
