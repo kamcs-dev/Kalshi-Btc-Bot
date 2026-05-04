@@ -19,7 +19,7 @@ class Dashboard:
     """Data container — keeps main.py interface unchanged."""
 
     MAX_MARKET_ROWS = 10
-    MAX_SIGNAL_ROWS = 5
+    MAX_SIGNAL_ROWS = 10
 
     def __init__(
         self,

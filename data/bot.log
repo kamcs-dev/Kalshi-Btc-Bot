@@ -15653,3 +15653,11 @@ aiohttp.client_exceptions.ClientPayloadError: Response payload is not completed:
 2026-05-04 13:00:27,634 INFO feeds.kalshi: Kalshi: discovery complete
 2026-05-04 13:00:28,050 INFO feeds.binance: BTC price feed: Binance unavailable (HTTP 451), using Bitstamp fallback
 2026-05-04 13:00:28,570 INFO feeds.binance: bitstamp WS connected (wss://ws.bitstamp.net)
+2026-05-04 13:00:38,961 INFO __main__: Heartbeat: btc=$80028.00  active_markets=6  signals=0  pnl=$0.00
+2026-05-04 13:00:57,300 INFO __main__: Heartbeat: btc=$80047.00  active_markets=471  signals=0  pnl=$98.25
+2026-05-04 13:01:08,962 INFO __main__: Heartbeat: btc=$80047.00  active_markets=6  signals=0  pnl=$0.00
+2026-05-04 13:01:13,488 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-04 13:01:13,666 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-04 13:01:15,463 INFO feeds.kalshi: Kalshi: discovered 483 markets, 6 active (ABOVE/BELOW with quotes)
+2026-05-04 13:01:27,334 INFO __main__: Heartbeat: btc=$80045.00  active_markets=471  signals=0  pnl=$98.25
+2026-05-04 13:01:38,962 INFO __main__: Heartbeat: btc=$80103.00  active_markets=6  signals=0  pnl=$0.00
