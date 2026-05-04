@@ -160,7 +160,7 @@ class TraderApp(App):
         mkts_tbl = self.query_one("#markets-table", DataTable)
         mkts_tbl.clear()
 
-        btc_markets = [m for m in d.kalshi.active_markets if m.ticker.startswith("KXBTC")]
+        btc_markets = [m for m in d.kalshi.display_markets if m.ticker.startswith("KXBTC")]
         btc_hdr = f"BTC ${price:,.0f}" if price is not None else "BTC --"
         seen_floors: set[float] = set()
         markets: list = []

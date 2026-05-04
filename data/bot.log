@@ -10539,3 +10539,287 @@
 2026-05-03 21:47:52,951 INFO __main__: Heartbeat: btc=$78859.00  active_markets=8  signals=0  pnl=$0.00
 2026-05-03 21:48:00,689 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859281  delta=+719s
 2026-05-03 21:48:02,741 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:48:18,035 INFO __main__: Heartbeat: btc=$78854.00  active_markets=471  signals=5  pnl=$169.34
+2026-05-03 21:48:22,961 INFO __main__: Heartbeat: btc=$78854.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:48:23,556 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:48:23,776 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:48:31,380 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859311  delta=+689s
+2026-05-03 21:48:48,037 INFO __main__: Heartbeat: btc=$78867.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:48:52,966 INFO __main__: Heartbeat: btc=$78867.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:48:54,871 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:48:55,110 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:49:01,732 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859342  delta=+658s
+2026-05-03 21:49:03,340 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:49:18,046 INFO __main__: Heartbeat: btc=$78867.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:49:22,976 INFO __main__: Heartbeat: btc=$78890.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:49:26,281 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:49:26,548 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:49:32,068 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859372  delta=+628s
+2026-05-03 21:49:48,072 INFO __main__: Heartbeat: btc=$78928.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:49:52,985 INFO __main__: Heartbeat: btc=$78988.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:49:57,607 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:49:57,846 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:50:02,374 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859402  delta=+598s
+2026-05-03 21:50:03,840 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:50:18,085 INFO __main__: Heartbeat: btc=$78946.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:50:22,990 INFO __main__: Heartbeat: btc=$78946.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:50:28,916 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:50:29,168 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:50:32,714 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859433  delta=+567s
+2026-05-03 21:50:48,097 INFO __main__: Heartbeat: btc=$78985.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:50:52,993 INFO __main__: Heartbeat: btc=$79002.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:51:00,281 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:51:00,518 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:51:03,104 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859463  delta=+537s
+2026-05-03 21:51:04,235 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:51:18,113 INFO __main__: Heartbeat: btc=$79174.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:51:23,000 INFO __main__: Heartbeat: btc=$79204.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:51:31,610 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:51:31,829 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:51:33,451 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859493  delta=+507s
+2026-05-03 21:51:48,116 INFO __main__: Heartbeat: btc=$79184.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:51:53,016 INFO __main__: Heartbeat: btc=$79180.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:52:02,967 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:52:03,202 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:52:03,720 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859524  delta=+476s
+2026-05-03 21:52:04,605 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:52:18,122 INFO __main__: Heartbeat: btc=$79163.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:52:23,023 INFO __main__: Heartbeat: btc=$79190.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:52:33,991 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859554  delta=+446s
+2026-05-03 21:52:34,378 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:52:34,598 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:52:48,138 INFO __main__: Heartbeat: btc=$79185.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:52:53,037 INFO __main__: Heartbeat: btc=$79185.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:53:04,324 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859584  delta=+416s
+2026-05-03 21:53:05,133 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:53:05,639 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:53:05,834 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:53:18,144 INFO __main__: Heartbeat: btc=$79169.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:53:23,047 INFO __main__: Heartbeat: btc=$79169.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:53:34,657 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859615  delta=+385s
+2026-05-03 21:53:36,979 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:53:37,213 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:53:48,153 INFO __main__: Heartbeat: btc=$79198.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:53:53,063 INFO __main__: Heartbeat: btc=$79198.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:54:04,970 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859645  delta=+355s
+2026-05-03 21:54:05,597 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:54:08,306 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:54:08,560 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:54:18,162 INFO __main__: Heartbeat: btc=$79186.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:54:23,074 INFO __main__: Heartbeat: btc=$79186.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:54:35,369 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859675  delta=+325s
+2026-05-03 21:54:39,690 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:54:39,910 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:54:48,178 INFO __main__: Heartbeat: btc=$79247.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:54:53,088 INFO __main__: Heartbeat: btc=$79225.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:55:05,763 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859706  delta=+294s
+2026-05-03 21:55:06,054 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:55:11,041 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:55:11,241 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:55:18,181 INFO __main__: Heartbeat: btc=$79258.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:55:23,098 INFO __main__: Heartbeat: btc=$79258.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:55:36,067 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859736  delta=+264s
+2026-05-03 21:55:42,441 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:55:42,716 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:55:48,190 INFO __main__: Heartbeat: btc=$79253.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:55:53,114 INFO __main__: Heartbeat: btc=$79241.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:56:06,368 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859766  delta=+234s
+2026-05-03 21:56:06,445 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:56:13,823 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:56:14,012 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:56:18,199 INFO __main__: Heartbeat: btc=$79462.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:56:23,118 INFO __main__: Heartbeat: btc=$79446.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:56:36,654 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859797  delta=+203s
+2026-05-03 21:56:45,084 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:56:45,315 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:56:48,210 INFO __main__: Heartbeat: btc=$79354.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:56:53,131 INFO __main__: Heartbeat: btc=$79343.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:57:06,867 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:57:06,946 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859827  delta=+173s
+2026-05-03 21:57:16,483 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:57:16,673 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:57:18,223 INFO __main__: Heartbeat: btc=$79497.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:57:23,139 INFO __main__: Heartbeat: btc=$79480.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:57:37,284 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859857  delta=+143s
+2026-05-03 21:57:47,877 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:57:48,123 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:57:48,235 INFO __main__: Heartbeat: btc=$79451.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:57:53,144 INFO __main__: Heartbeat: btc=$79480.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:58:07,245 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:58:07,648 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859888  delta=+112s
+2026-05-03 21:58:18,237 INFO __main__: Heartbeat: btc=$79564.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:58:19,254 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:58:19,535 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:58:23,152 INFO __main__: Heartbeat: btc=$79551.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:58:38,034 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859918  delta=+82s
+2026-05-03 21:58:48,240 INFO __main__: Heartbeat: btc=$79572.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:58:50,660 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:58:50,902 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:58:53,156 INFO __main__: Heartbeat: btc=$79549.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:59:07,745 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:59:08,262 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859948  delta=+52s
+2026-05-03 21:59:18,255 INFO __main__: Heartbeat: btc=$79588.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:59:22,123 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:59:22,423 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:59:23,160 INFO __main__: Heartbeat: btc=$79626.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:59:38,590 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859979  delta=+21s
+2026-05-03 21:59:48,266 INFO __main__: Heartbeat: btc=$79749.00  active_markets=192  signals=5  pnl=$169.34
+2026-05-03 21:59:53,173 INFO __main__: Heartbeat: btc=$79735.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:59:53,489 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:59:53,716 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:00:00,816 INFO engine.simulator: RESOLVED KXBTC-26MAY0322-B78550  btc=79819.00  $78500-$78750  NO   contracts=83.3  fees=$0.35  pnl=-5.35
+2026-05-03 22:00:00,817 INFO engine.simulator: RESOLVED KXBTC-26MAY0322-B78450  btc=79819.00  $78400-$78650  NO   contracts=166.7  fees=$0.35  pnl=-5.35
+2026-05-03 22:00:00,817 INFO engine.simulator: RESOLVED KXBTC-26MAY0322-B78650  btc=79819.00  $78600-$78850  NO   contracts=45.5  fees=$0.35  pnl=-5.35
+2026-05-03 22:00:00,818 INFO engine.simulator: RESOLVED KXBTC-26MAY0322-B78350  btc=79819.00  $78300-$78550  NO   contracts=125.0  fees=$0.35  pnl=-5.35
+2026-05-03 22:00:00,818 INFO engine.simulator: RESOLVED KXBTC-26MAY0322-B79150  btc=79819.00  $79100-$79350  NO   contracts=71.4  fees=$0.35  pnl=-5.35
+2026-05-03 22:00:08,176 INFO feeds.kalshi: Kalshi: discovered 468 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 22:00:18,269 INFO __main__: Heartbeat: btc=$79900.00  active_markets=192  signals=5  pnl=$142.59
+2026-05-03 22:00:23,183 INFO __main__: Heartbeat: btc=$80088.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:00:24,811 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:00:25,047 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:00:48,273 INFO __main__: Heartbeat: btc=$79808.00  active_markets=302  signals=5  pnl=$142.59
+2026-05-03 22:00:53,197 INFO __main__: Heartbeat: btc=$79800.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:00:56,074 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:00:56,283 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:01:08,716 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 22:01:18,278 INFO __main__: Heartbeat: btc=$79680.00  active_markets=375  signals=5  pnl=$142.59
+2026-05-03 22:01:23,201 INFO __main__: Heartbeat: btc=$79626.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:01:27,683 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:01:27,904 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:01:48,284 INFO __main__: Heartbeat: btc=$79648.00  active_markets=375  signals=5  pnl=$142.59
+2026-05-03 22:01:53,213 INFO __main__: Heartbeat: btc=$79700.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:01:59,076 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:01:59,353 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:02:09,119 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 22:02:18,300 INFO __main__: Heartbeat: btc=$79672.00  active_markets=375  signals=5  pnl=$142.59
+2026-05-03 22:02:23,220 INFO __main__: Heartbeat: btc=$79643.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:02:30,477 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:02:30,743 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:02:48,312 INFO __main__: Heartbeat: btc=$79555.00  active_markets=207  signals=5  pnl=$142.59
+2026-05-03 22:02:53,222 INFO __main__: Heartbeat: btc=$79556.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:03:01,841 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:03:02,132 WARNING feeds.kalshi: Kalshi /markets HTTP 429 for series=KXETH
+2026-05-03 22:03:02,132 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:03:09,619 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 22:03:18,314 INFO __main__: Heartbeat: btc=$79636.00  active_markets=192  signals=5  pnl=$142.59
+2026-05-03 22:03:23,235 INFO __main__: Heartbeat: btc=$79699.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:03:33,202 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:03:33,429 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:03:48,317 INFO __main__: Heartbeat: btc=$79609.00  active_markets=192  signals=5  pnl=$142.59
+2026-05-03 22:03:53,238 INFO __main__: Heartbeat: btc=$79620.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:04:04,597 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:04:04,874 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:04:10,014 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 22:04:18,331 INFO __main__: Heartbeat: btc=$79712.00  active_markets=192  signals=5  pnl=$142.59
+2026-05-03 22:04:23,242 INFO __main__: Heartbeat: btc=$79683.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:04:36,028 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:04:36,262 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:04:48,340 INFO __main__: Heartbeat: btc=$79730.00  active_markets=192  signals=5  pnl=$142.59
+2026-05-03 22:04:53,251 INFO __main__: Heartbeat: btc=$79744.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:05:07,345 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:05:07,563 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:05:10,389 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 22:05:18,356 INFO __main__: Heartbeat: btc=$79750.00  active_markets=192  signals=5  pnl=$142.59
+2026-05-03 22:05:23,266 INFO __main__: Heartbeat: btc=$79800.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:05:38,707 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:05:38,932 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:05:48,365 INFO __main__: Heartbeat: btc=$79745.00  active_markets=192  signals=5  pnl=$142.59
+2026-05-03 22:05:53,276 INFO __main__: Heartbeat: btc=$79725.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:06:10,036 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:06:10,286 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:06:10,840 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 22:06:18,377 INFO __main__: Heartbeat: btc=$79748.00  active_markets=192  signals=5  pnl=$142.59
+2026-05-03 22:06:23,277 INFO __main__: Heartbeat: btc=$79791.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:06:41,371 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:06:41,656 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:06:48,378 INFO __main__: Heartbeat: btc=$79778.00  active_markets=192  signals=5  pnl=$142.59
+2026-05-03 22:06:53,287 INFO __main__: Heartbeat: btc=$79806.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:07:11,318 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 22:07:12,807 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:07:12,999 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:07:18,381 INFO __main__: Heartbeat: btc=$79752.00  active_markets=192  signals=5  pnl=$142.59
+2026-05-03 22:07:23,297 INFO __main__: Heartbeat: btc=$79762.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:07:44,140 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:07:44,416 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:07:48,394 INFO __main__: Heartbeat: btc=$79781.00  active_markets=192  signals=5  pnl=$142.59
+2026-05-03 22:07:53,304 INFO __main__: Heartbeat: btc=$79772.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:08:11,708 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 22:08:15,532 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:08:15,725 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:08:18,402 INFO __main__: Heartbeat: btc=$79760.00  active_markets=192  signals=5  pnl=$142.59
+2026-05-03 22:08:23,308 INFO __main__: Heartbeat: btc=$79785.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:08:46,870 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:08:47,105 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:08:48,412 INFO __main__: Heartbeat: btc=$79760.00  active_markets=192  signals=5  pnl=$142.59
+2026-05-03 22:08:53,318 INFO __main__: Heartbeat: btc=$79760.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:09:12,162 WARNING feeds.kalshi: Kalshi /markets HTTP 429 for series=KXETH
+2026-05-03 22:09:12,164 INFO feeds.kalshi: Kalshi: discovered 418 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 22:09:18,219 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:09:18,422 INFO __main__: Heartbeat: btc=$79821.00  active_markets=192  signals=5  pnl=$142.59
+2026-05-03 22:09:18,439 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:09:23,332 INFO __main__: Heartbeat: btc=$79851.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:09:48,424 INFO __main__: Heartbeat: btc=$79892.00  active_markets=192  signals=5  pnl=$142.59
+2026-05-03 22:09:49,567 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:09:49,800 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:09:53,338 INFO __main__: Heartbeat: btc=$79933.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:10:12,593 INFO feeds.kalshi: Kalshi: discovered 483 markets, 10 active (ABOVE/BELOW with quotes)
+2026-05-03 22:10:18,435 INFO __main__: Heartbeat: btc=$79910.00  active_markets=192  signals=5  pnl=$142.59
+2026-05-03 22:10:20,940 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:10:21,163 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:10:23,343 INFO __main__: Heartbeat: btc=$79910.00  active_markets=10  signals=0  pnl=$0.00
+2026-05-03 22:10:48,442 INFO __main__: Heartbeat: btc=$79833.00  active_markets=192  signals=5  pnl=$142.59
+2026-05-03 22:10:52,189 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:10:52,419 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:10:53,348 INFO __main__: Heartbeat: btc=$79805.00  active_markets=10  signals=0  pnl=$0.00
+2026-05-03 22:11:13,074 INFO feeds.kalshi: Kalshi: discovered 483 markets, 10 active (ABOVE/BELOW with quotes)
+2026-05-03 22:11:18,455 INFO __main__: Heartbeat: btc=$79858.00  active_markets=192  signals=5  pnl=$142.59
+2026-05-03 22:11:23,357 INFO __main__: Heartbeat: btc=$79861.00  active_markets=10  signals=0  pnl=$0.00
+2026-05-03 22:11:23,499 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:11:23,692 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:11:48,463 INFO __main__: Heartbeat: btc=$79882.00  active_markets=192  signals=5  pnl=$142.59
+2026-05-03 22:11:53,371 INFO __main__: Heartbeat: btc=$79902.00  active_markets=10  signals=0  pnl=$0.00
+2026-05-03 22:11:54,744 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:11:54,996 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:12:13,485 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 22:12:21,546 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:12:21,835 INFO feeds.kalshi: New contracts discovered: ['KXBTC-26MAY0417-B87625', 'KXBTC-26MAY0417-B87375', 'KXBTC-26MAY0417-B87125', 'KXBTC-26MAY0417-B86875', 'KXBTC-26MAY0417-B86625', 'KXBTC-26MAY0417-B86375', 'KXBTC-26MAY0417-B86125', 'KXBTC-26MAY0417-B85875', 'KXBTC-26MAY0417-B85625', 'KXBTC-26MAY0417-B85375', 'KXBTC-26MAY0417-B85125', 'KXBTC-26MAY0417-B84875', 'KXBTC-26MAY0417-B84625', 'KXBTC-26MAY0417-B84375', 'KXBTC-26MAY0417-B84125', 'KXBTC-26MAY0417-B83875', 'KXBTC-26MAY0417-B83625', 'KXBTC-26MAY0417-B83375', 'KXBTC-26MAY0417-B83125', 'KXBTC-26MAY0417-B82875', 'KXBTC-26MAY0417-B82625', 'KXBTC-26MAY0417-B82375', 'KXBTC-26MAY0417-B82125', 'KXBTC-26MAY0417-B81875', 'KXBTC-26MAY0417-B81625', 'KXBTC-26MAY0417-B81375', 'KXBTC-26MAY0417-B81125', 'KXBTC-26MAY0417-B80875', 'KXBTC-26MAY0417-B80625', 'KXBTC-26MAY0417-B80375', 'KXBTC-26MAY0417-B80125', 'KXBTC-26MAY0417-B79875', 'KXBTC-26MAY0417-B79625', 'KXBTC-26MAY0417-B79375', 'KXBTC-26MAY0417-B79125', 'KXBTC-26MAY0417-B78875', 'KXBTC-26MAY0417-B78625', 'KXBTC-26MAY0417-B78375', 'KXBTC-26MAY0417-B78125', 'KXBTC-26MAY0417-B77875', 'KXBTC-26MAY0417-B77625', 'KXBTC-26MAY0417-B77375', 'KXBTC-26MAY0417-B77125', 'KXBTC-26MAY0417-B76875', 'KXBTC-26MAY0417-B76625', 'KXBTC-26MAY0417-B76375', 'KXBTC-26MAY0417-B76125', 'KXBTC-26MAY0417-B75875', 'KXBTC-26MAY0417-B75625', 'KXBTC-26MAY0417-B75375', 'KXBTC-26MAY0417-B75125', 'KXBTC-26MAY0417-B74875', 'KXBTC-26MAY0417-B74625', 'KXBTC-26MAY0417-B74375', 'KXBTC-26MAY0417-B74125', 'KXBTC-26MAY0417-B73875', 'KXBTC-26MAY0417-B73625', 'KXBTC-26MAY0417-B73375', 'KXBTC-26MAY0417-B73125', 'KXBTC-26MAY0417-B72875', 'KXBTC-26MAY0417-B72625', 'KXBTC-26MAY0417-B72375', 'KXBTC-26MAY0417-B72125', 'KXBTC-26MAY0417-B71875', 'KXBTC-26MAY0417-B71625', 'KXBTC-26MAY0417-B71375', 'KXBTC-26MAY0417-B71125', 'KXBTC-26MAY0417-B70875', 'KXBTC-26MAY0417-B70625', 'KXBTC-26MAY0417-B70375', 'KXBTC-26MAY0417-B70125', 'KXBTC-26MAY0417-B69875', 'KXBTC-26MAY0417-B69625', 'KXBTC-26MAY0417-B69375', 'KXBTC-26MAY0417-B69125', 'KXBTC-26MAY0417-B68875', 'KXBTC-26MAY0417-B68625', 'KXBTC-26MAY0417-B68375', 'KXBTC-26MAY0323-B87250', 'KXBTC-26MAY0323-B87150', 'KXBTC-26MAY0323-B87050', 'KXBTC-26MAY0323-B86950', 'KXBTC-26MAY0323-B86850', 'KXBTC-26MAY0323-B86750', 'KXBTC-26MAY0323-B86650', 'KXBTC-26MAY0323-B86550', 'KXBTC-26MAY0323-B86450', 'KXBTC-26MAY0323-B86350', 'KXBTC-26MAY0323-B86250', 'KXBTC-26MAY0323-B86150', 'KXBTC-26MAY0323-B86050', 'KXBTC-26MAY0323-B85950', 'KXBTC-26MAY0323-B85850', 'KXBTC-26MAY0323-B85750', 'KXBTC-26MAY0323-B85650', 'KXBTC-26MAY0323-B85550', 'KXBTC-26MAY0323-B85450', 'KXBTC-26MAY0323-B85350', 'KXBTC-26MAY0323-B85250', 'KXBTC-26MAY0323-B85150', 'KXBTC-26MAY0323-B85050', 'KXBTC-26MAY0323-B84950', 'KXBTC-26MAY0323-B84850', 'KXBTC-26MAY0323-B84750', 'KXBTC-26MAY0323-B84650', 'KXBTC-26MAY0323-B84550', 'KXBTC-26MAY0323-B84450', 'KXBTC-26MAY0323-B84350', 'KXBTC-26MAY0323-B84250', 'KXBTC-26MAY0323-B84150', 'KXBTC-26MAY0323-B84050', 'KXBTC-26MAY0323-B83950', 'KXBTC-26MAY0323-B83850', 'KXBTC-26MAY0323-B83750', 'KXBTC-26MAY0323-B83650', 'KXBTC-26MAY0323-B83550', 'KXBTC-26MAY0323-B83450', 'KXBTC-26MAY0323-B83350', 'KXBTC-26MAY0323-B83250', 'KXBTC-26MAY0323-B83150', 'KXBTC-26MAY0323-B83050', 'KXBTC-26MAY0323-B82950', 'KXBTC-26MAY0323-B82850', 'KXBTC-26MAY0323-B82750', 'KXBTC-26MAY0323-B82650', 'KXBTC-26MAY0323-B82550', 'KXBTC-26MAY0323-B82450', 'KXBTC-26MAY0323-B82350', 'KXBTC-26MAY0323-B82250', 'KXBTC-26MAY0323-B82150', 'KXBTC-26MAY0323-B82050', 'KXBTC-26MAY0323-B81950', 'KXBTC-26MAY0323-B81850', 'KXBTC-26MAY0323-B81750', 'KXBTC-26MAY0323-B81650', 'KXBTC-26MAY0323-B81550', 'KXBTC-26MAY0323-B81450', 'KXBTC-26MAY0323-B81350', 'KXBTC-26MAY0323-B81250', 'KXBTC-26MAY0323-B81150', 'KXBTC-26MAY0323-B81050', 'KXBTC-26MAY0323-B80950', 'KXBTC-26MAY0323-B80850', 'KXBTC-26MAY0323-B80750', 'KXBTC-26MAY0323-B80650', 'KXBTC-26MAY0323-B80550', 'KXBTC-26MAY0323-B80450', 'KXBTC-26MAY0323-B80350', 'KXBTC-26MAY0323-B80250', 'KXBTC-26MAY0323-B80150', 'KXBTC-26MAY0323-B80050', 'KXBTC-26MAY0323-B79950', 'KXBTC-26MAY0323-B79850', 'KXBTC-26MAY0323-B79750', 'KXBTC-26MAY0323-B79650', 'KXBTC-26MAY0323-B79550', 'KXBTC-26MAY0323-B79450', 'KXBTC-26MAY0323-B79350', 'KXBTC-26MAY0323-B79250', 'KXBTC-26MAY0323-B79150', 'KXBTC-26MAY0323-B79050', 'KXBTC-26MAY0323-B78950', 'KXBTC-26MAY0323-B78850', 'KXBTC-26MAY0323-B78750', 'KXBTC-26MAY0323-B78650', 'KXBTC-26MAY0323-B78550', 'KXBTC-26MAY0323-B78450', 'KXBTC-26MAY0323-B78350', 'KXBTC-26MAY0323-B78250', 'KXBTC-26MAY0323-B78150', 'KXBTC-26MAY0323-B78050', 'KXBTC-26MAY0323-B77950', 'KXBTC-26MAY0323-B77850', 'KXBTC-26MAY0323-B77750', 'KXBTC-26MAY0323-B77650', 'KXBTC-26MAY0323-B77550', 'KXBTC-26MAY0323-B77450', 'KXBTC-26MAY0323-B77350', 'KXBTC-26MAY0323-B77250', 'KXBTC-26MAY0323-B77150', 'KXBTC-26MAY0323-B77050', 'KXBTC-26MAY0323-B76950', 'KXBTC-26MAY0323-B76850', 'KXBTC-26MAY0323-B76750', 'KXBTC-26MAY0323-B76650', 'KXBTC-26MAY0323-B76550', 'KXBTC-26MAY0323-B76450', 'KXBTC-26MAY0323-B76350', 'KXBTC-26MAY0323-B76250', 'KXBTC-26MAY0323-B76150', 'KXBTC-26MAY0323-B76050', 'KXBTC-26MAY0323-B75950', 'KXBTC-26MAY0323-B75850', 'KXBTC-26MAY0323-B75750', 'KXBTC-26MAY0323-B75650', 'KXBTC-26MAY0323-B75550', 'KXBTC-26MAY0323-B75450', 'KXBTC-26MAY0323-B75350', 'KXBTC-26MAY0323-B75250', 'KXBTC-26MAY0323-B75150', 'KXBTC-26MAY0323-B75050', 'KXBTC-26MAY0323-B74950', 'KXBTC-26MAY0323-B74850', 'KXBTC-26MAY0323-B74750', 'KXBTC-26MAY0323-B74650', 'KXBTC-26MAY0323-B74550', 'KXBTC-26MAY0323-B74450', 'KXBTC-26MAY0323-B74350', 'KXBTC-26MAY0323-B74250', 'KXBTC-26MAY0323-B74150', 'KXBTC-26MAY0323-B74050', 'KXBTC-26MAY0323-B73950', 'KXBTC-26MAY0323-B73850', 'KXBTC-26MAY0323-B73750', 'KXBTC-26MAY0323-B73650', 'KXBTC-26MAY0323-B73550', 'KXBTC-26MAY0323-B73450', 'KXBTC-26MAY0323-B73350', 'KXBTC-26MAY0323-B73250', 'KXBTC-26MAY0323-B73150', 'KXBTC-26MAY0323-B73050', 'KXBTC-26MAY0323-B72950', 'KXBTC-26MAY0323-B72850', 'KXBTC-26MAY0323-B72750', 'KXBTC-26MAY0323-B72650', 'KXBTC-26MAY0323-B72550', 'KXBTC-26MAY0323-B72450', 'KXBTC-26MAY0323-B72350', 'KXBTC-26MAY0323-B72250', 'KXBTC-26MAY0323-B72150', 'KXBTC-26MAY0323-B72050', 'KXBTC-26MAY0323-B71950', 'KXBTC-26MAY0323-B71850', 'KXBTC-26MAY0323-B71750', 'KXBTC-26MAY0323-B71650', 'KXBTC-26MAY0323-B71550', 'KXBTC-26MAY0323-B71450', 'KXBTC-26MAY0323-B71350', 'KXBTC-26MAY0323-B71250', 'KXBTC-26MAY0323-B71150', 'KXBTC-26MAY0323-B71050', 'KXBTC-26MAY0323-B70950', 'KXBTC-26MAY0323-B70850', 'KXBTC-26MAY0323-B70750', 'KXBTC-26MAY0323-B70650', 'KXBTC-26MAY0323-B70550', 'KXBTC-26MAY0323-B70450', 'KXBTC-26MAY0323-B70350', 'KXBTC-26MAY0323-B70250', 'KXBTC-26MAY0323-B70150', 'KXBTC-26MAY0323-B70050', 'KXBTC-26MAY0323-B69950', 'KXBTC-26MAY0323-B69850', 'KXBTC-26MAY0323-B69750', 'KXBTC-26MAY0323-B69650', 'KXBTC-26MAY0323-B69550', 'KXBTC-26MAY0323-B69450', 'KXBTC-26MAY0323-B69350', 'KXBTC-26MAY0323-B69250', 'KXBTC-26MAY0323-B69150', 'KXBTC-26MAY0323-B69050', 'KXBTC-26MAY0323-B68950', 'KXBTC-26MAY0323-B68850', 'KXBTC-26MAY0323-B68750', 'KXBTC-26MAY0817-B88750', 'KXBTC-26MAY0817-B88250', 'KXBTC-26MAY0817-B87750', 'KXBTC-26MAY0817-B87250', 'KXBTC-26MAY0817-B86750', 'KXBTC-26MAY0817-B86250', 'KXBTC-26MAY0817-B85750', 'KXBTC-26MAY0817-B85250', 'KXBTC-26MAY0817-B84750', 'KXBTC-26MAY0817-B84250', 'KXBTC-26MAY0817-B83750', 'KXBTC-26MAY0817-B83250', 'KXBTC-26MAY0817-B82750', 'KXBTC-26MAY0817-B82250', 'KXBTC-26MAY0817-B81750', 'KXBTC-26MAY0817-B81250', 'KXBTC-26MAY0817-B80750', 'KXBTC-26MAY0817-B80250', 'KXBTC-26MAY0817-B79750', 'KXBTC-26MAY0817-B79250', 'KXBTC-26MAY0817-B78750', 'KXBTC-26MAY0817-B78250', 'KXBTC-26MAY0817-B77750', 'KXBTC-26MAY0817-B77250', 'KXBTC-26MAY0817-B76750', 'KXBTC-26MAY0817-B76250', 'KXBTC-26MAY0817-B75750', 'KXBTC-26MAY0817-B75250', 'KXBTC-26MAY0817-B74750', 'KXBTC-26MAY0817-B74250', 'KXBTC-26MAY0817-B73750', 'KXBTC-26MAY0817-B73250', 'KXBTC-26MAY0817-B72750', 'KXBTC-26MAY0817-B72250', 'KXBTC-26MAY0817-B71750', 'KXBTC-26MAY0817-B71250', 'KXBTC-26MAY0817-B70750', 'KXBTC-26MAY0817-B70250', 'KXBTC-26MAY0817-B69750', 'KXBTC-26MAY0817-B69250', 'KXBTC-26MAY0817-B68750', 'KXBTC-26MAY0817-B68250', 'KXBTC-26MAY0817-B67750', 'KXBTC-26MAY0817-B67250', 'KXBTC-26MAY0817-B66750', 'KXBTC-26MAY0817-B66250', 'KXBTC-26MAY0817-B65750', 'KXBTC-26MAY0817-B65250', 'KXETH-26MAY0417-B3040', 'KXETH-26MAY0417-B3000', 'KXETH-26MAY0417-B2960', 'KXETH-26MAY0417-B2920', 'KXETH-26MAY0417-B2880', 'KXETH-26MAY0417-B2840', 'KXETH-26MAY0417-B2800', 'KXETH-26MAY0417-B2760', 'KXETH-26MAY0417-B2720', 'KXETH-26MAY0417-B2680', 'KXETH-26MAY0417-B2640', 'KXETH-26MAY0417-B2600', 'KXETH-26MAY0417-B2560', 'KXETH-26MAY0417-B2520', 'KXETH-26MAY0417-B2480', 'KXETH-26MAY0417-B2440', 'KXETH-26MAY0417-B2400', 'KXETH-26MAY0417-B2360', 'KXETH-26MAY0417-B2320', 'KXETH-26MAY0417-B2280', 'KXETH-26MAY0417-B2240', 'KXETH-26MAY0417-B2200', 'KXETH-26MAY0417-B2160', 'KXETH-26MAY0417-B2120', 'KXETH-26MAY0417-B2080', 'KXETH-26MAY0417-B2040', 'KXETH-26MAY0417-B2000', 'KXETH-26MAY0417-B1960', 'KXETH-26MAY0417-B1920', 'KXETH-26MAY0417-B1880', 'KXETH-26MAY0417-B1840', 'KXETH-26MAY0417-B1800', 'KXETH-26MAY0417-B1760', 'KXETH-26MAY0417-B1720', 'KXETH-26MAY0417-B1680', 'KXETH-26MAY0417-B1640', 'KXETH-26MAY0417-B1600', 'KXETH-26MAY0417-B1560', 'KXETH-26MAY0323-B3030', 'KXETH-26MAY0323-B3010', 'KXETH-26MAY0323-B2990', 'KXETH-26MAY0323-B2970', 'KXETH-26MAY0323-B2950', 'KXETH-26MAY0323-B2930', 'KXETH-26MAY0323-B2910', 'KXETH-26MAY0323-B2890', 'KXETH-26MAY0323-B2870', 'KXETH-26MAY0323-B2850', 'KXETH-26MAY0323-B2830', 'KXETH-26MAY0323-B2810', 'KXETH-26MAY0323-B2790', 'KXETH-26MAY0323-B2770', 'KXETH-26MAY0323-B2750', 'KXETH-26MAY0323-B2730', 'KXETH-26MAY0323-B2710', 'KXETH-26MAY0323-B2690', 'KXETH-26MAY0323-B2670', 'KXETH-26MAY0323-B2650', 'KXETH-26MAY0323-B2630', 'KXETH-26MAY0323-B2610', 'KXETH-26MAY0323-B2590', 'KXETH-26MAY0323-B2570', 'KXETH-26MAY0323-B2550', 'KXETH-26MAY0323-B2530', 'KXETH-26MAY0323-B2510', 'KXETH-26MAY0323-B2490', 'KXETH-26MAY0323-B2470', 'KXETH-26MAY0323-B2450', 'KXETH-26MAY0323-B2430', 'KXETH-26MAY0323-B2410', 'KXETH-26MAY0323-B2390', 'KXETH-26MAY0323-B2370', 'KXETH-26MAY0323-B2350', 'KXETH-26MAY0323-B2330', 'KXETH-26MAY0323-B2310', 'KXETH-26MAY0323-B2290', 'KXETH-26MAY0323-B2270', 'KXETH-26MAY0323-B2250', 'KXETH-26MAY0323-B2230', 'KXETH-26MAY0323-B2210', 'KXETH-26MAY0323-B2190', 'KXETH-26MAY0323-B2170', 'KXETH-26MAY0323-B2150', 'KXETH-26MAY0323-B2130', 'KXETH-26MAY0323-B2110', 'KXETH-26MAY0323-B2090', 'KXETH-26MAY0323-B2070', 'KXETH-26MAY0323-B2050', 'KXETH-26MAY0323-B2030', 'KXETH-26MAY0323-B2010', 'KXETH-26MAY0323-B1990', 'KXETH-26MAY0323-B1970', 'KXETH-26MAY0323-B1950', 'KXETH-26MAY0323-B1930', 'KXETH-26MAY0323-B1910', 'KXETH-26MAY0323-B1890', 'KXETH-26MAY0323-B1870', 'KXETH-26MAY0323-B1850', 'KXETH-26MAY0323-B1830', 'KXETH-26MAY0323-B1810', 'KXETH-26MAY0323-B1790', 'KXETH-26MAY0323-B1770', 'KXETH-26MAY0323-B1750', 'KXETH-26MAY0323-B1730', 'KXETH-26MAY0323-B1710', 'KXETH-26MAY0323-B1690', 'KXETH-26MAY0323-B1670', 'KXETH-26MAY0323-B1650', 'KXETH-26MAY0323-B1630', 'KXETH-26MAY0323-B1610', 'KXETH-26MAY0323-B1590', 'KXETH-26MAY0817-B3190', 'KXETH-26MAY0817-B3150', 'KXETH-26MAY0817-B3110', 'KXETH-26MAY0817-B3070', 'KXETH-26MAY0817-B3030', 'KXETH-26MAY0817-B2990', 'KXETH-26MAY0817-B2950', 'KXETH-26MAY0817-B2910', 'KXETH-26MAY0817-B2870', 'KXETH-26MAY0817-B2830', 'KXETH-26MAY0817-B2790', 'KXETH-26MAY0817-B2750', 'KXETH-26MAY0817-B2710', 'KXETH-26MAY0817-B2670', 'KXETH-26MAY0817-B2630', 'KXETH-26MAY0817-B2590', 'KXETH-26MAY0817-B2550', 'KXETH-26MAY0817-B2510', 'KXETH-26MAY0817-B2470', 'KXETH-26MAY0817-B2430', 'KXETH-26MAY0817-B2390', 'KXETH-26MAY0817-B2350', 'KXETH-26MAY0817-B2310', 'KXETH-26MAY0817-B2270', 'KXETH-26MAY0817-B2230', 'KXETH-26MAY0817-B2190', 'KXETH-26MAY0817-B2150', 'KXETH-26MAY0817-B2110', 'KXETH-26MAY0817-B2070', 'KXETH-26MAY0817-B2030', 'KXETH-26MAY0817-B1990', 'KXETH-26MAY0817-B1950', 'KXETH-26MAY0817-B1910', 'KXETH-26MAY0817-B1870', 'KXETH-26MAY0817-B1830', 'KXETH-26MAY0817-B1790', 'KXETH-26MAY0817-B1750', 'KXETH-26MAY0817-B1710', 'KXETH-26MAY0817-B1670', 'KXETH-26MAY0817-B1630', 'KXETH-26MAY0817-B1590', 'KXETH-26MAY0817-B1550', 'KXETH-26MAY0817-B1510', 'KXETH-26MAY0817-B1470', 'KXETH-26MAY0817-B1430', 'KXETH-26MAY0817-B1390', 'KXETH-26MAY0817-B1350', 'KXETH-26MAY0817-B1310']
+2026-05-03 22:12:21,836 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:12:22,365 WARNING feeds.binance: binance WS rejected: HTTP 451 -- reconnecting in 1.0s
+2026-05-03 22:12:22,366 WARNING feeds.binance: Switching BTC price feed to Bitstamp fallback (Binance returned HTTP 451)
+2026-05-03 22:12:22,886 INFO feeds.binance: bitstamp WS connected (wss://ws.bitstamp.net)
+2026-05-03 22:12:23,384 INFO __main__: Heartbeat: btc=$79925.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:12:38,411 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:12:38,615 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:12:51,552 INFO __main__: Heartbeat: btc=$79907.00  active_markets=471  signals=0  pnl=$142.59
+2026-05-03 22:12:53,388 INFO __main__: Heartbeat: btc=$79907.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:12:55,131 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:12:55,356 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:13:11,871 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:13:12,102 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:13:13,915 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 22:13:21,563 INFO __main__: Heartbeat: btc=$79905.00  active_markets=471  signals=0  pnl=$142.59
+2026-05-03 22:13:23,402 INFO __main__: Heartbeat: btc=$79905.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:13:28,618 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:13:28,829 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:13:45,326 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:13:45,579 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:13:51,577 INFO __main__: Heartbeat: btc=$79922.00  active_markets=471  signals=0  pnl=$142.59
+2026-05-03 22:13:53,409 INFO __main__: Heartbeat: btc=$79922.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:14:02,121 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:14:02,380 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:14:14,423 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 22:14:18,901 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:14:19,141 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:14:23,417 INFO __main__: Heartbeat: btc=$79924.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:14:24,601 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:14:24,913 INFO feeds.kalshi: New contracts discovered: ['KXBTC-26MAY0417-B87625', 'KXBTC-26MAY0417-B87375', 'KXBTC-26MAY0417-B87125', 'KXBTC-26MAY0417-B86875', 'KXBTC-26MAY0417-B86625', 'KXBTC-26MAY0417-B86375', 'KXBTC-26MAY0417-B86125', 'KXBTC-26MAY0417-B85875', 'KXBTC-26MAY0417-B85625', 'KXBTC-26MAY0417-B85375', 'KXBTC-26MAY0417-B85125', 'KXBTC-26MAY0417-B84875', 'KXBTC-26MAY0417-B84625', 'KXBTC-26MAY0417-B84375', 'KXBTC-26MAY0417-B84125', 'KXBTC-26MAY0417-B83875', 'KXBTC-26MAY0417-B83625', 'KXBTC-26MAY0417-B83375', 'KXBTC-26MAY0417-B83125', 'KXBTC-26MAY0417-B82875', 'KXBTC-26MAY0417-B82625', 'KXBTC-26MAY0417-B82375', 'KXBTC-26MAY0417-B82125', 'KXBTC-26MAY0417-B81875', 'KXBTC-26MAY0417-B81625', 'KXBTC-26MAY0417-B81375', 'KXBTC-26MAY0417-B81125', 'KXBTC-26MAY0417-B80875', 'KXBTC-26MAY0417-B80625', 'KXBTC-26MAY0417-B80375', 'KXBTC-26MAY0417-B80125', 'KXBTC-26MAY0417-B79875', 'KXBTC-26MAY0417-B79625', 'KXBTC-26MAY0417-B79375', 'KXBTC-26MAY0417-B79125', 'KXBTC-26MAY0417-B78875', 'KXBTC-26MAY0417-B78625', 'KXBTC-26MAY0417-B78375', 'KXBTC-26MAY0417-B78125', 'KXBTC-26MAY0417-B77875', 'KXBTC-26MAY0417-B77625', 'KXBTC-26MAY0417-B77375', 'KXBTC-26MAY0417-B77125', 'KXBTC-26MAY0417-B76875', 'KXBTC-26MAY0417-B76625', 'KXBTC-26MAY0417-B76375', 'KXBTC-26MAY0417-B76125', 'KXBTC-26MAY0417-B75875', 'KXBTC-26MAY0417-B75625', 'KXBTC-26MAY0417-B75375', 'KXBTC-26MAY0417-B75125', 'KXBTC-26MAY0417-B74875', 'KXBTC-26MAY0417-B74625', 'KXBTC-26MAY0417-B74375', 'KXBTC-26MAY0417-B74125', 'KXBTC-26MAY0417-B73875', 'KXBTC-26MAY0417-B73625', 'KXBTC-26MAY0417-B73375', 'KXBTC-26MAY0417-B73125', 'KXBTC-26MAY0417-B72875', 'KXBTC-26MAY0417-B72625', 'KXBTC-26MAY0417-B72375', 'KXBTC-26MAY0417-B72125', 'KXBTC-26MAY0417-B71875', 'KXBTC-26MAY0417-B71625', 'KXBTC-26MAY0417-B71375', 'KXBTC-26MAY0417-B71125', 'KXBTC-26MAY0417-B70875', 'KXBTC-26MAY0417-B70625', 'KXBTC-26MAY0417-B70375', 'KXBTC-26MAY0417-B70125', 'KXBTC-26MAY0417-B69875', 'KXBTC-26MAY0417-B69625', 'KXBTC-26MAY0417-B69375', 'KXBTC-26MAY0417-B69125', 'KXBTC-26MAY0417-B68875', 'KXBTC-26MAY0417-B68625', 'KXBTC-26MAY0417-B68375', 'KXBTC-26MAY0323-B87250', 'KXBTC-26MAY0323-B87150', 'KXBTC-26MAY0323-B87050', 'KXBTC-26MAY0323-B86950', 'KXBTC-26MAY0323-B86850', 'KXBTC-26MAY0323-B86750', 'KXBTC-26MAY0323-B86650', 'KXBTC-26MAY0323-B86550', 'KXBTC-26MAY0323-B86450', 'KXBTC-26MAY0323-B86350', 'KXBTC-26MAY0323-B86250', 'KXBTC-26MAY0323-B86150', 'KXBTC-26MAY0323-B86050', 'KXBTC-26MAY0323-B85950', 'KXBTC-26MAY0323-B85850', 'KXBTC-26MAY0323-B85750', 'KXBTC-26MAY0323-B85650', 'KXBTC-26MAY0323-B85550', 'KXBTC-26MAY0323-B85450', 'KXBTC-26MAY0323-B85350', 'KXBTC-26MAY0323-B85250', 'KXBTC-26MAY0323-B85150', 'KXBTC-26MAY0323-B85050', 'KXBTC-26MAY0323-B84950', 'KXBTC-26MAY0323-B84850', 'KXBTC-26MAY0323-B84750', 'KXBTC-26MAY0323-B84650', 'KXBTC-26MAY0323-B84550', 'KXBTC-26MAY0323-B84450', 'KXBTC-26MAY0323-B84350', 'KXBTC-26MAY0323-B84250', 'KXBTC-26MAY0323-B84150', 'KXBTC-26MAY0323-B84050', 'KXBTC-26MAY0323-B83950', 'KXBTC-26MAY0323-B83850', 'KXBTC-26MAY0323-B83750', 'KXBTC-26MAY0323-B83650', 'KXBTC-26MAY0323-B83550', 'KXBTC-26MAY0323-B83450', 'KXBTC-26MAY0323-B83350', 'KXBTC-26MAY0323-B83250', 'KXBTC-26MAY0323-B83150', 'KXBTC-26MAY0323-B83050', 'KXBTC-26MAY0323-B82950', 'KXBTC-26MAY0323-B82850', 'KXBTC-26MAY0323-B82750', 'KXBTC-26MAY0323-B82650', 'KXBTC-26MAY0323-B82550', 'KXBTC-26MAY0323-B82450', 'KXBTC-26MAY0323-B82350', 'KXBTC-26MAY0323-B82250', 'KXBTC-26MAY0323-B82150', 'KXBTC-26MAY0323-B82050', 'KXBTC-26MAY0323-B81950', 'KXBTC-26MAY0323-B81850', 'KXBTC-26MAY0323-B81750', 'KXBTC-26MAY0323-B81650', 'KXBTC-26MAY0323-B81550', 'KXBTC-26MAY0323-B81450', 'KXBTC-26MAY0323-B81350', 'KXBTC-26MAY0323-B81250', 'KXBTC-26MAY0323-B81150', 'KXBTC-26MAY0323-B81050', 'KXBTC-26MAY0323-B80950', 'KXBTC-26MAY0323-B80850', 'KXBTC-26MAY0323-B80750', 'KXBTC-26MAY0323-B80650', 'KXBTC-26MAY0323-B80550', 'KXBTC-26MAY0323-B80450', 'KXBTC-26MAY0323-B80350', 'KXBTC-26MAY0323-B80250', 'KXBTC-26MAY0323-B80150', 'KXBTC-26MAY0323-B80050', 'KXBTC-26MAY0323-B79950', 'KXBTC-26MAY0323-B79850', 'KXBTC-26MAY0323-B79750', 'KXBTC-26MAY0323-B79650', 'KXBTC-26MAY0323-B79550', 'KXBTC-26MAY0323-B79450', 'KXBTC-26MAY0323-B79350', 'KXBTC-26MAY0323-B79250', 'KXBTC-26MAY0323-B79150', 'KXBTC-26MAY0323-B79050', 'KXBTC-26MAY0323-B78950', 'KXBTC-26MAY0323-B78850', 'KXBTC-26MAY0323-B78750', 'KXBTC-26MAY0323-B78650', 'KXBTC-26MAY0323-B78550', 'KXBTC-26MAY0323-B78450', 'KXBTC-26MAY0323-B78350', 'KXBTC-26MAY0323-B78250', 'KXBTC-26MAY0323-B78150', 'KXBTC-26MAY0323-B78050', 'KXBTC-26MAY0323-B77950', 'KXBTC-26MAY0323-B77850', 'KXBTC-26MAY0323-B77750', 'KXBTC-26MAY0323-B77650', 'KXBTC-26MAY0323-B77550', 'KXBTC-26MAY0323-B77450', 'KXBTC-26MAY0323-B77350', 'KXBTC-26MAY0323-B77250', 'KXBTC-26MAY0323-B77150', 'KXBTC-26MAY0323-B77050', 'KXBTC-26MAY0323-B76950', 'KXBTC-26MAY0323-B76850', 'KXBTC-26MAY0323-B76750', 'KXBTC-26MAY0323-B76650', 'KXBTC-26MAY0323-B76550', 'KXBTC-26MAY0323-B76450', 'KXBTC-26MAY0323-B76350', 'KXBTC-26MAY0323-B76250', 'KXBTC-26MAY0323-B76150', 'KXBTC-26MAY0323-B76050', 'KXBTC-26MAY0323-B75950', 'KXBTC-26MAY0323-B75850', 'KXBTC-26MAY0323-B75750', 'KXBTC-26MAY0323-B75650', 'KXBTC-26MAY0323-B75550', 'KXBTC-26MAY0323-B75450', 'KXBTC-26MAY0323-B75350', 'KXBTC-26MAY0323-B75250', 'KXBTC-26MAY0323-B75150', 'KXBTC-26MAY0323-B75050', 'KXBTC-26MAY0323-B74950', 'KXBTC-26MAY0323-B74850', 'KXBTC-26MAY0323-B74750', 'KXBTC-26MAY0323-B74650', 'KXBTC-26MAY0323-B74550', 'KXBTC-26MAY0323-B74450', 'KXBTC-26MAY0323-B74350', 'KXBTC-26MAY0323-B74250', 'KXBTC-26MAY0323-B74150', 'KXBTC-26MAY0323-B74050', 'KXBTC-26MAY0323-B73950', 'KXBTC-26MAY0323-B73850', 'KXBTC-26MAY0323-B73750', 'KXBTC-26MAY0323-B73650', 'KXBTC-26MAY0323-B73550', 'KXBTC-26MAY0323-B73450', 'KXBTC-26MAY0323-B73350', 'KXBTC-26MAY0323-B73250', 'KXBTC-26MAY0323-B73150', 'KXBTC-26MAY0323-B73050', 'KXBTC-26MAY0323-B72950', 'KXBTC-26MAY0323-B72850', 'KXBTC-26MAY0323-B72750', 'KXBTC-26MAY0323-B72650', 'KXBTC-26MAY0323-B72550', 'KXBTC-26MAY0323-B72450', 'KXBTC-26MAY0323-B72350', 'KXBTC-26MAY0323-B72250', 'KXBTC-26MAY0323-B72150', 'KXBTC-26MAY0323-B72050', 'KXBTC-26MAY0323-B71950', 'KXBTC-26MAY0323-B71850', 'KXBTC-26MAY0323-B71750', 'KXBTC-26MAY0323-B71650', 'KXBTC-26MAY0323-B71550', 'KXBTC-26MAY0323-B71450', 'KXBTC-26MAY0323-B71350', 'KXBTC-26MAY0323-B71250', 'KXBTC-26MAY0323-B71150', 'KXBTC-26MAY0323-B71050', 'KXBTC-26MAY0323-B70950', 'KXBTC-26MAY0323-B70850', 'KXBTC-26MAY0323-B70750', 'KXBTC-26MAY0323-B70650', 'KXBTC-26MAY0323-B70550', 'KXBTC-26MAY0323-B70450', 'KXBTC-26MAY0323-B70350', 'KXBTC-26MAY0323-B70250', 'KXBTC-26MAY0323-B70150', 'KXBTC-26MAY0323-B70050', 'KXBTC-26MAY0323-B69950', 'KXBTC-26MAY0323-B69850', 'KXBTC-26MAY0323-B69750', 'KXBTC-26MAY0323-B69650', 'KXBTC-26MAY0323-B69550', 'KXBTC-26MAY0323-B69450', 'KXBTC-26MAY0323-B69350', 'KXBTC-26MAY0323-B69250', 'KXBTC-26MAY0323-B69150', 'KXBTC-26MAY0323-B69050', 'KXBTC-26MAY0323-B68950', 'KXBTC-26MAY0323-B68850', 'KXBTC-26MAY0323-B68750', 'KXBTC-26MAY0817-B88750', 'KXBTC-26MAY0817-B88250', 'KXBTC-26MAY0817-B87750', 'KXBTC-26MAY0817-B87250', 'KXBTC-26MAY0817-B86750', 'KXBTC-26MAY0817-B86250', 'KXBTC-26MAY0817-B85750', 'KXBTC-26MAY0817-B85250', 'KXBTC-26MAY0817-B84750', 'KXBTC-26MAY0817-B84250', 'KXBTC-26MAY0817-B83750', 'KXBTC-26MAY0817-B83250', 'KXBTC-26MAY0817-B82750', 'KXBTC-26MAY0817-B82250', 'KXBTC-26MAY0817-B81750', 'KXBTC-26MAY0817-B81250', 'KXBTC-26MAY0817-B80750', 'KXBTC-26MAY0817-B80250', 'KXBTC-26MAY0817-B79750', 'KXBTC-26MAY0817-B79250', 'KXBTC-26MAY0817-B78750', 'KXBTC-26MAY0817-B78250', 'KXBTC-26MAY0817-B77750', 'KXBTC-26MAY0817-B77250', 'KXBTC-26MAY0817-B76750', 'KXBTC-26MAY0817-B76250', 'KXBTC-26MAY0817-B75750', 'KXBTC-26MAY0817-B75250', 'KXBTC-26MAY0817-B74750', 'KXBTC-26MAY0817-B74250', 'KXBTC-26MAY0817-B73750', 'KXBTC-26MAY0817-B73250', 'KXBTC-26MAY0817-B72750', 'KXBTC-26MAY0817-B72250', 'KXBTC-26MAY0817-B71750', 'KXBTC-26MAY0817-B71250', 'KXBTC-26MAY0817-B70750', 'KXBTC-26MAY0817-B70250', 'KXBTC-26MAY0817-B69750', 'KXBTC-26MAY0817-B69250', 'KXBTC-26MAY0817-B68750', 'KXBTC-26MAY0817-B68250', 'KXBTC-26MAY0817-B67750', 'KXBTC-26MAY0817-B67250', 'KXBTC-26MAY0817-B66750', 'KXBTC-26MAY0817-B66250', 'KXBTC-26MAY0817-B65750', 'KXBTC-26MAY0817-B65250', 'KXETH-26MAY0417-B3040', 'KXETH-26MAY0417-B3000', 'KXETH-26MAY0417-B2960', 'KXETH-26MAY0417-B2920', 'KXETH-26MAY0417-B2880', 'KXETH-26MAY0417-B2840', 'KXETH-26MAY0417-B2800', 'KXETH-26MAY0417-B2760', 'KXETH-26MAY0417-B2720', 'KXETH-26MAY0417-B2680', 'KXETH-26MAY0417-B2640', 'KXETH-26MAY0417-B2600', 'KXETH-26MAY0417-B2560', 'KXETH-26MAY0417-B2520', 'KXETH-26MAY0417-B2480', 'KXETH-26MAY0417-B2440', 'KXETH-26MAY0417-B2400', 'KXETH-26MAY0417-B2360', 'KXETH-26MAY0417-B2320', 'KXETH-26MAY0417-B2280', 'KXETH-26MAY0417-B2240', 'KXETH-26MAY0417-B2200', 'KXETH-26MAY0417-B2160', 'KXETH-26MAY0417-B2120', 'KXETH-26MAY0417-B2080', 'KXETH-26MAY0417-B2040', 'KXETH-26MAY0417-B2000', 'KXETH-26MAY0417-B1960', 'KXETH-26MAY0417-B1920', 'KXETH-26MAY0417-B1880', 'KXETH-26MAY0417-B1840', 'KXETH-26MAY0417-B1800', 'KXETH-26MAY0417-B1760', 'KXETH-26MAY0417-B1720', 'KXETH-26MAY0417-B1680', 'KXETH-26MAY0417-B1640', 'KXETH-26MAY0417-B1600', 'KXETH-26MAY0417-B1560', 'KXETH-26MAY0323-B3030', 'KXETH-26MAY0323-B3010', 'KXETH-26MAY0323-B2990', 'KXETH-26MAY0323-B2970', 'KXETH-26MAY0323-B2950', 'KXETH-26MAY0323-B2930', 'KXETH-26MAY0323-B2910', 'KXETH-26MAY0323-B2890', 'KXETH-26MAY0323-B2870', 'KXETH-26MAY0323-B2850', 'KXETH-26MAY0323-B2830', 'KXETH-26MAY0323-B2810', 'KXETH-26MAY0323-B2790', 'KXETH-26MAY0323-B2770', 'KXETH-26MAY0323-B2750', 'KXETH-26MAY0323-B2730', 'KXETH-26MAY0323-B2710', 'KXETH-26MAY0323-B2690', 'KXETH-26MAY0323-B2670', 'KXETH-26MAY0323-B2650', 'KXETH-26MAY0323-B2630', 'KXETH-26MAY0323-B2610', 'KXETH-26MAY0323-B2590', 'KXETH-26MAY0323-B2570', 'KXETH-26MAY0323-B2550', 'KXETH-26MAY0323-B2530', 'KXETH-26MAY0323-B2510', 'KXETH-26MAY0323-B2490', 'KXETH-26MAY0323-B2470', 'KXETH-26MAY0323-B2450', 'KXETH-26MAY0323-B2430', 'KXETH-26MAY0323-B2410', 'KXETH-26MAY0323-B2390', 'KXETH-26MAY0323-B2370', 'KXETH-26MAY0323-B2350', 'KXETH-26MAY0323-B2330', 'KXETH-26MAY0323-B2310', 'KXETH-26MAY0323-B2290', 'KXETH-26MAY0323-B2270', 'KXETH-26MAY0323-B2250', 'KXETH-26MAY0323-B2230', 'KXETH-26MAY0323-B2210', 'KXETH-26MAY0323-B2190', 'KXETH-26MAY0323-B2170', 'KXETH-26MAY0323-B2150', 'KXETH-26MAY0323-B2130', 'KXETH-26MAY0323-B2110', 'KXETH-26MAY0323-B2090', 'KXETH-26MAY0323-B2070', 'KXETH-26MAY0323-B2050', 'KXETH-26MAY0323-B2030', 'KXETH-26MAY0323-B2010', 'KXETH-26MAY0323-B1990', 'KXETH-26MAY0323-B1970', 'KXETH-26MAY0323-B1950', 'KXETH-26MAY0323-B1930', 'KXETH-26MAY0323-B1910', 'KXETH-26MAY0323-B1890', 'KXETH-26MAY0323-B1870', 'KXETH-26MAY0323-B1850', 'KXETH-26MAY0323-B1830', 'KXETH-26MAY0323-B1810', 'KXETH-26MAY0323-B1790', 'KXETH-26MAY0323-B1770', 'KXETH-26MAY0323-B1750', 'KXETH-26MAY0323-B1730', 'KXETH-26MAY0323-B1710', 'KXETH-26MAY0323-B1690', 'KXETH-26MAY0323-B1670', 'KXETH-26MAY0323-B1650', 'KXETH-26MAY0323-B1630', 'KXETH-26MAY0323-B1610', 'KXETH-26MAY0323-B1590', 'KXETH-26MAY0817-B3190', 'KXETH-26MAY0817-B3150', 'KXETH-26MAY0817-B3110', 'KXETH-26MAY0817-B3070', 'KXETH-26MAY0817-B3030', 'KXETH-26MAY0817-B2990', 'KXETH-26MAY0817-B2950', 'KXETH-26MAY0817-B2910', 'KXETH-26MAY0817-B2870', 'KXETH-26MAY0817-B2830', 'KXETH-26MAY0817-B2790', 'KXETH-26MAY0817-B2750', 'KXETH-26MAY0817-B2710', 'KXETH-26MAY0817-B2670', 'KXETH-26MAY0817-B2630', 'KXETH-26MAY0817-B2590', 'KXETH-26MAY0817-B2550', 'KXETH-26MAY0817-B2510', 'KXETH-26MAY0817-B2470', 'KXETH-26MAY0817-B2430', 'KXETH-26MAY0817-B2390', 'KXETH-26MAY0817-B2350', 'KXETH-26MAY0817-B2310', 'KXETH-26MAY0817-B2270', 'KXETH-26MAY0817-B2230', 'KXETH-26MAY0817-B2190', 'KXETH-26MAY0817-B2150', 'KXETH-26MAY0817-B2110', 'KXETH-26MAY0817-B2070', 'KXETH-26MAY0817-B2030', 'KXETH-26MAY0817-B1990', 'KXETH-26MAY0817-B1950', 'KXETH-26MAY0817-B1910', 'KXETH-26MAY0817-B1870', 'KXETH-26MAY0817-B1830', 'KXETH-26MAY0817-B1790', 'KXETH-26MAY0817-B1750', 'KXETH-26MAY0817-B1710', 'KXETH-26MAY0817-B1670', 'KXETH-26MAY0817-B1630', 'KXETH-26MAY0817-B1590', 'KXETH-26MAY0817-B1550', 'KXETH-26MAY0817-B1510', 'KXETH-26MAY0817-B1470', 'KXETH-26MAY0817-B1430', 'KXETH-26MAY0817-B1390', 'KXETH-26MAY0817-B1350', 'KXETH-26MAY0817-B1310']
+2026-05-03 22:14:24,913 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:14:25,364 WARNING feeds.binance: binance WS rejected: HTTP 451 -- reconnecting in 1.0s
+2026-05-03 22:14:25,364 WARNING feeds.binance: Switching BTC price feed to Bitstamp fallback (Binance returned HTTP 451)
+2026-05-03 22:14:25,885 INFO feeds.binance: bitstamp WS connected (wss://ws.bitstamp.net)
+2026-05-03 22:14:41,447 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:14:41,658 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 22:14:53,430 INFO __main__: Heartbeat: btc=$79922.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 22:14:54,615 INFO __main__: Heartbeat: btc=$79922.00  active_markets=471  signals=0  pnl=$142.59
+2026-05-03 22:14:58,188 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 22:14:58,465 INFO feeds.kalshi: Kalshi: discovery complete

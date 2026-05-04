@@ -236,6 +236,11 @@ class KalshiFeed:
             and 0 < m.seconds_to_expiry <= max_secs
         ]
 
+    @property
+    def display_markets(self) -> List[KalshiMarket]:
+        """Same as tradeable_markets — the subset shown in the bracket table."""
+        return self.tradeable_markets
+
     async def run(self) -> None:
         timeout = aiohttp.ClientTimeout(total=15)
         async with aiohttp.ClientSession(timeout=timeout) as session:
@@ -289,6 +294,7 @@ class KalshiFeed:
         try:
             log.info("Kalshi: running full market discovery")
             seen_this_pass: set[str] = set()
+            newly_added: list[str] = []
 
             for series in self.series:
                 cursor = ""
@@ -302,6 +308,8 @@ class KalshiFeed:
                         # check in active_markets reflects the last real price update.
                         if m.ticker in self.markets:
                             m.last_updated = self.markets[m.ticker].last_updated
+                        else:
+                            newly_added.append(m.ticker)
                         self.markets[m.ticker] = m
                         seen_this_pass.add(m.ticker)
                     if not cursor:
@@ -316,6 +324,8 @@ class KalshiFeed:
             for ticker in expired:
                 del self.markets[ticker]
 
+            if newly_added:
+                log.info("New contracts discovered: %s", newly_added)
             log.info("Kalshi: discovery complete")
             self._last_refresh = time.time()
         except Exception as exc:
