@@ -81,9 +81,10 @@ class Trade:
 
 
 class Simulator:
-    def __init__(self, log_file: Path, trade_size_usd: float, starting_balance: float = 100.0):
+    def __init__(self, log_file: Path, trade_size_usd: float, starting_balance: float = 100.0, max_entry_price: float = 0.12):
         self.log_file = log_file
         self.trade_size_usd = trade_size_usd
+        self.max_entry_price = max_entry_price
         self.starting_balance = starting_balance
         self.balance = starting_balance
         self.pending: List[PendingTrade] = []
@@ -174,6 +175,13 @@ class Simulator:
             ask = sig.yes_ask
             if ask is None or ask <= 0:
                 log.info("SKIPPED_UNFILLABLE  %s  yes_ask=%s", sig.market_id, ask)
+                continue
+
+            if ask > self.max_entry_price:
+                log.info(
+                    "SKIPPED_ASK_TOO_HIGH  %s  yes_ask=%.1f%%  max=%.1f%%",
+                    sig.market_id, ask * 100, self.max_entry_price * 100,
+                )
                 continue
 
             spread = (ask - sig.yes_bid) if sig.yes_bid is not None else None

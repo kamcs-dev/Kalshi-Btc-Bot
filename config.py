@@ -39,6 +39,7 @@ class Settings:
     simulated_trade_size_usd: float
     starting_balance: float
     max_hours_to_expiry: float
+    max_entry_price: float
 
 
 def load_settings() -> Settings:
@@ -62,6 +63,7 @@ def load_settings() -> Settings:
         simulated_trade_size_usd=_float("SIMULATED_TRADE_SIZE_USD", 5.0),
         starting_balance=_float("STARTING_BALANCE", 100.0),
         max_hours_to_expiry=_float("MAX_HOURS_TO_EXPIRY", 6.0),
+        max_entry_price=_float("MAX_ENTRY_PRICE", 0.12),
     )
 
 

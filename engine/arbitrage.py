@@ -101,12 +101,14 @@ class ArbitrageEngine:
         kalshi: KalshiFeed,
         threshold: float,
         min_odds_for_entry: float,
+        max_entry_price: float = 0.12,
         hourly_vol: float = HOURLY_VOL,
     ):
         self.binance = binance
         self.kalshi = kalshi
         self.threshold = threshold
         self.min_odds_for_entry = min_odds_for_entry
+        self.max_entry_price = max_entry_price
         self.hourly_vol = hourly_vol
         # Maps ticker → unix timestamp until which the ticker is blocked.
         # Set to the contract's expiry_time when a signal fires, so the same
@@ -161,6 +163,8 @@ class ArbitrageEngine:
                 div = implied - mid
                 if div < self.threshold:
                     reason = f"DIV_TOO_LOW ({div:+.1%} < threshold {self.threshold:.1%})"
+                elif m.yes_ask is not None and m.yes_ask > self.max_entry_price:
+                    reason = f"ASK_TOO_HIGH ({m.yes_ask:.1%} > max {self.max_entry_price:.1%})"
                 elif now < self._blocked_until.get(m.ticker, 0.0):
                     reason = "DEBOUNCE"
                 else:
@@ -205,6 +209,13 @@ class ArbitrageEngine:
             return None
 
         if now < self._blocked_until.get(market.ticker, 0.0):
+            return None
+
+        if market.yes_ask is not None and market.yes_ask > self.max_entry_price:
+            log.debug(
+                "SKIP  %s  yes_ask=%.1f%%  max_entry=%.1f%%  [ASK_TOO_HIGH]",
+                market.ticker, market.yes_ask * 100, self.max_entry_price * 100,
+            )
             return None
 
         expiry_ts = market.expiration.timestamp() if market.expiration else None
