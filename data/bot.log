@@ -10346,3 +10346,196 @@
 2026-05-03 21:26:53,262 INFO engine.arbitrage: SIGNAL  KXBTC-26MAY0322-B78150  $78100-$78350  btc=78474.00  kalshi=3.5%  implied=15.5%  div=12.0%
 2026-05-03 21:26:53,272 INFO engine.simulator: PENDING  KXBTC-26MAY0322-B78150  size=$5.00  ask=4.0%  contracts=125.0  expiry_in=1987s  open=2
 2026-05-03 21:27:09,698 INFO engine.simulator: PENDING_STATUS  count=2  first=KXBTC-26MAY0322-B78050  expiry_time=1777860000.0  now=1777858030  delta=+1970s
+2026-05-03 21:27:22,573 INFO __main__: Heartbeat: btc=$78492.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:27:29,429 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:27:29,762 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:27:30,195 WARNING feeds.binance: binance WS rejected: HTTP 451 -- reconnecting in 1.0s
+2026-05-03 21:27:30,195 WARNING feeds.binance: Switching BTC price feed to Bitstamp fallback (Binance returned HTTP 451)
+2026-05-03 21:27:30,721 INFO feeds.binance: bitstamp WS connected (wss://ws.bitstamp.net)
+2026-05-03 21:27:52,583 INFO __main__: Heartbeat: btc=$78529.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:27:53,354 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:27:59,434 INFO __main__: Heartbeat: btc=$78529.00  active_markets=471  signals=0  pnl=$169.34
+2026-05-03 21:28:00,817 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:28:01,052 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:28:01,171 INFO engine.arbitrage: SIGNAL  KXBTC-26MAY0322-B78150  $78100-$78350  btc=78529.00  kalshi=3.0%  implied=15.0%  div=12.0%
+2026-05-03 21:28:01,179 INFO engine.simulator: PENDING  KXBTC-26MAY0322-B78150  size=$5.00  ask=4.0%  contracts=125.0  expiry_in=1919s  open=1
+2026-05-03 21:28:01,180 INFO engine.simulator: PENDING_STATUS  count=1  first=KXBTC-26MAY0322-B78150  expiry_time=1777860000.0  now=1777858081  delta=+1919s
+2026-05-03 21:28:22,597 INFO __main__: Heartbeat: btc=$0.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:28:29,443 INFO __main__: Heartbeat: btc=$78529.00  active_markets=471  signals=1  pnl=$169.34
+2026-05-03 21:28:32,076 INFO engine.simulator: PENDING_STATUS  count=1  first=KXBTC-26MAY0322-B78150  expiry_time=1777860000.0  now=1777858112  delta=+1888s
+2026-05-03 21:28:32,137 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:28:32,358 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:28:52,598 INFO __main__: Heartbeat: btc=$78553.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:28:53,782 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:28:59,446 INFO __main__: Heartbeat: btc=$78553.00  active_markets=471  signals=1  pnl=$169.34
+2026-05-03 21:29:02,963 INFO engine.simulator: PENDING_STATUS  count=1  first=KXBTC-26MAY0322-B78150  expiry_time=1777860000.0  now=1777858143  delta=+1857s
+2026-05-03 21:29:03,468 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:29:03,678 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:29:22,613 INFO __main__: Heartbeat: btc=$78572.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:29:29,459 INFO __main__: Heartbeat: btc=$78577.00  active_markets=471  signals=1  pnl=$169.34
+2026-05-03 21:29:33,826 INFO engine.simulator: PENDING_STATUS  count=1  first=KXBTC-26MAY0322-B78150  expiry_time=1777860000.0  now=1777858174  delta=+1826s
+2026-05-03 21:29:34,789 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:29:35,027 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:29:52,623 INFO __main__: Heartbeat: btc=$78579.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:29:54,217 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:29:59,460 INFO __main__: Heartbeat: btc=$78579.00  active_markets=192  signals=1  pnl=$169.34
+2026-05-03 21:30:04,231 INFO engine.simulator: PENDING_STATUS  count=1  first=KXBTC-26MAY0322-B78150  expiry_time=1777860000.0  now=1777858204  delta=+1796s
+2026-05-03 21:30:06,199 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:30:06,403 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:30:22,635 INFO __main__: Heartbeat: btc=$78687.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:30:29,467 INFO __main__: Heartbeat: btc=$78686.00  active_markets=192  signals=1  pnl=$169.34
+2026-05-03 21:30:34,530 INFO engine.simulator: PENDING_STATUS  count=1  first=KXBTC-26MAY0322-B78150  expiry_time=1777860000.0  now=1777858235  delta=+1765s
+2026-05-03 21:30:37,539 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:30:37,769 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:30:52,649 INFO __main__: Heartbeat: btc=$78720.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:30:54,671 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:30:59,468 INFO __main__: Heartbeat: btc=$78756.00  active_markets=192  signals=1  pnl=$169.34
+2026-05-03 21:31:04,860 INFO engine.simulator: PENDING_STATUS  count=1  first=KXBTC-26MAY0322-B78150  expiry_time=1777860000.0  now=1777858265  delta=+1735s
+2026-05-03 21:31:08,895 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:31:09,153 WARNING feeds.kalshi: Kalshi /markets HTTP 429 for series=KXETH
+2026-05-03 21:31:09,154 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:31:22,651 INFO __main__: Heartbeat: btc=$78733.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:31:29,473 INFO __main__: Heartbeat: btc=$78778.00  active_markets=192  signals=1  pnl=$169.34
+2026-05-03 21:31:35,135 INFO engine.simulator: PENDING_STATUS  count=1  first=KXBTC-26MAY0322-B78150  expiry_time=1777860000.0  now=1777858295  delta=+1705s
+2026-05-03 21:31:40,231 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:31:40,472 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:31:52,653 INFO __main__: Heartbeat: btc=$78928.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:31:55,155 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:31:59,483 INFO __main__: Heartbeat: btc=$78908.00  active_markets=192  signals=1  pnl=$169.34
+2026-05-03 21:32:05,413 INFO engine.simulator: PENDING_STATUS  count=1  first=KXBTC-26MAY0322-B78150  expiry_time=1777860000.0  now=1777858325  delta=+1675s
+2026-05-03 21:32:11,612 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:32:11,856 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:32:17,552 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:32:17,858 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:32:18,321 WARNING feeds.binance: binance WS rejected: HTTP 451 -- reconnecting in 1.0s
+2026-05-03 21:32:18,321 WARNING feeds.binance: Switching BTC price feed to Bitstamp fallback (Binance returned HTTP 451)
+2026-05-03 21:32:18,841 INFO feeds.binance: bitstamp WS connected (wss://ws.bitstamp.net)
+2026-05-03 21:32:22,654 INFO __main__: Heartbeat: btc=$78942.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:32:47,296 INFO engine.arbitrage: SIGNAL  KXBTC-26MAY0322-B79350  $79300-$79550  btc=79078.00  kalshi=3.0%  implied=15.1%  div=12.1%
+2026-05-03 21:32:47,306 INFO engine.simulator: PENDING  KXBTC-26MAY0322-B79350  size=$5.00  ask=5.0%  contracts=100.0  expiry_in=1633s  open=1
+2026-05-03 21:32:47,306 INFO engine.simulator: PENDING_STATUS  count=1  first=KXBTC-26MAY0322-B79350  expiry_time=1777860000.0  now=1777858367  delta=+1633s
+2026-05-03 21:32:47,553 INFO __main__: Heartbeat: btc=$79078.00  active_markets=471  signals=1  pnl=$169.34
+2026-05-03 21:32:48,951 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:32:49,180 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:32:52,665 INFO __main__: Heartbeat: btc=$79092.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:32:55,762 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:33:17,566 INFO __main__: Heartbeat: btc=$79094.00  active_markets=471  signals=1  pnl=$169.34
+2026-05-03 21:33:18,205 INFO engine.simulator: PENDING_STATUS  count=1  first=KXBTC-26MAY0322-B79350  expiry_time=1777860000.0  now=1777858398  delta=+1602s
+2026-05-03 21:33:20,370 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:33:20,621 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:33:22,667 INFO __main__: Heartbeat: btc=$79026.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:33:46,151 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:33:46,436 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:33:46,940 WARNING feeds.binance: binance WS rejected: HTTP 451 -- reconnecting in 1.0s
+2026-05-03 21:33:46,941 WARNING feeds.binance: Switching BTC price feed to Bitstamp fallback (Binance returned HTTP 451)
+2026-05-03 21:33:47,459 INFO feeds.binance: bitstamp WS connected (wss://ws.bitstamp.net)
+2026-05-03 21:33:52,681 INFO __main__: Heartbeat: btc=$78965.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:33:56,162 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:34:16,160 INFO __main__: Heartbeat: btc=$78990.00  active_markets=471  signals=0  pnl=$169.34
+2026-05-03 21:34:17,467 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:34:17,685 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:34:22,685 INFO __main__: Heartbeat: btc=$78990.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:34:52,696 INFO __main__: Heartbeat: btc=$78956.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:34:56,665 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:35:22,710 INFO __main__: Heartbeat: btc=$78917.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:35:52,723 INFO __main__: Heartbeat: btc=$78932.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:35:57,161 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:36:22,734 INFO __main__: Heartbeat: btc=$78908.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:36:52,747 INFO __main__: Heartbeat: btc=$78848.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:36:57,659 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:37:22,751 INFO __main__: Heartbeat: btc=$78780.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:37:52,766 INFO __main__: Heartbeat: btc=$78808.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:37:58,097 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:38:22,781 INFO __main__: Heartbeat: btc=$78823.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:38:52,795 INFO __main__: Heartbeat: btc=$78871.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:38:58,627 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:39:22,801 INFO __main__: Heartbeat: btc=$78855.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:39:52,809 INFO __main__: Heartbeat: btc=$78855.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:39:59,179 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:40:22,821 INFO __main__: Heartbeat: btc=$78888.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:40:52,833 INFO __main__: Heartbeat: btc=$78892.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:40:59,666 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:41:22,843 INFO __main__: Heartbeat: btc=$78879.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:41:52,857 INFO __main__: Heartbeat: btc=$78889.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:42:00,168 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:42:22,860 INFO __main__: Heartbeat: btc=$78822.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:42:35,964 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:42:36,379 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:42:36,807 WARNING feeds.binance: binance WS rejected: HTTP 451 -- reconnecting in 1.0s
+2026-05-03 21:42:36,807 WARNING feeds.binance: Switching BTC price feed to Bitstamp fallback (Binance returned HTTP 451)
+2026-05-03 21:42:37,326 INFO feeds.binance: bitstamp WS connected (wss://ws.bitstamp.net)
+2026-05-03 21:42:45,052 INFO engine.arbitrage: SIGNAL  KXBTC-26MAY0322-B78550  $78500-$78750  btc=78817.00  kalshi=5.5%  implied=21.0%  div=15.5%
+2026-05-03 21:42:45,052 INFO engine.arbitrage: SIGNAL  KXBTC-26MAY0322-B78450  $78400-$78650  btc=78817.00  kalshi=1.5%  implied=18.4%  div=16.9%
+2026-05-03 21:42:45,062 INFO engine.simulator: PENDING  KXBTC-26MAY0322-B78450  size=$5.00  ask=3.0%  contracts=166.7  expiry_in=1035s  open=1
+2026-05-03 21:42:45,062 INFO engine.simulator: PENDING  KXBTC-26MAY0322-B78550  size=$5.00  ask=6.0%  contracts=83.3  expiry_in=1035s  open=2
+2026-05-03 21:42:45,062 INFO engine.simulator: PENDING_STATUS  count=2  first=KXBTC-26MAY0322-B78450  expiry_time=1777860000.0  now=1777858965  delta=+1035s
+2026-05-03 21:42:52,863 INFO __main__: Heartbeat: btc=$78806.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:43:00,576 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:43:05,969 INFO __main__: Heartbeat: btc=$78806.00  active_markets=471  signals=2  pnl=$169.34
+2026-05-03 21:43:07,455 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:43:07,663 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:43:15,841 INFO engine.simulator: PENDING_STATUS  count=2  first=KXBTC-26MAY0322-B78450  expiry_time=1777860000.0  now=1777858996  delta=+1004s
+2026-05-03 21:43:22,879 INFO __main__: Heartbeat: btc=$78790.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:43:35,973 INFO __main__: Heartbeat: btc=$78818.00  active_markets=471  signals=2  pnl=$169.34
+2026-05-03 21:43:38,683 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:43:38,891 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:43:46,672 INFO engine.simulator: PENDING_STATUS  count=2  first=KXBTC-26MAY0322-B78450  expiry_time=1777860000.0  now=1777859027  delta=+973s
+2026-05-03 21:43:52,885 INFO __main__: Heartbeat: btc=$78830.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:44:01,032 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:44:05,990 INFO __main__: Heartbeat: btc=$78830.00  active_markets=471  signals=2  pnl=$169.34
+2026-05-03 21:44:09,986 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:44:10,200 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:44:17,579 INFO engine.simulator: PENDING_STATUS  count=2  first=KXBTC-26MAY0322-B78450  expiry_time=1777860000.0  now=1777859058  delta=+942s
+2026-05-03 21:44:22,891 INFO __main__: Heartbeat: btc=$78819.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:44:36,001 INFO __main__: Heartbeat: btc=$78819.00  active_markets=471  signals=2  pnl=$169.34
+2026-05-03 21:44:41,353 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:44:41,564 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:44:48,236 INFO engine.simulator: PENDING_STATUS  count=2  first=KXBTC-26MAY0322-B78450  expiry_time=1777860000.0  now=1777859088  delta=+912s
+2026-05-03 21:44:52,893 INFO __main__: Heartbeat: btc=$78819.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:45:01,421 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:45:06,011 INFO __main__: Heartbeat: btc=$78788.00  active_markets=192  signals=2  pnl=$169.34
+2026-05-03 21:45:12,691 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:45:12,888 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:45:18,559 INFO engine.simulator: PENDING_STATUS  count=2  first=KXBTC-26MAY0322-B78450  expiry_time=1777860000.0  now=1777859119  delta=+881s
+2026-05-03 21:45:22,900 INFO __main__: Heartbeat: btc=$78788.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:45:27,493 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:45:27,843 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:45:28,256 WARNING feeds.binance: binance WS rejected: HTTP 451 -- reconnecting in 1.0s
+2026-05-03 21:45:28,256 WARNING feeds.binance: Switching BTC price feed to Bitstamp fallback (Binance returned HTTP 451)
+2026-05-03 21:45:28,772 INFO feeds.binance: bitstamp WS connected (wss://ws.bitstamp.net)
+2026-05-03 21:45:52,909 INFO __main__: Heartbeat: btc=$78859.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:46:01,882 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:46:18,007 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:46:18,328 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:46:18,766 WARNING feeds.binance: binance WS rejected: HTTP 451 -- reconnecting in 1.0s
+2026-05-03 21:46:18,766 WARNING feeds.binance: Switching BTC price feed to Bitstamp fallback (Binance returned HTTP 451)
+2026-05-03 21:46:19,271 INFO feeds.binance: bitstamp WS connected (wss://ws.bitstamp.net)
+2026-05-03 21:46:22,915 INFO __main__: Heartbeat: btc=$78840.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:46:28,094 INFO engine.arbitrage: SIGNAL  KXBTC-26MAY0322-B78650  $78600-$78850  btc=78837.00  kalshi=9.0%  implied=25.0%  div=16.0%
+2026-05-03 21:46:28,094 INFO engine.arbitrage: SIGNAL  KXBTC-26MAY0322-B78550  $78500-$78750  btc=78837.00  kalshi=4.0%  implied=22.4%  div=18.4%
+2026-05-03 21:46:28,094 INFO engine.arbitrage: SIGNAL  KXBTC-26MAY0322-B78450  $78400-$78650  btc=78837.00  kalshi=1.5%  implied=18.7%  div=17.2%
+2026-05-03 21:46:28,103 INFO engine.simulator: PENDING  KXBTC-26MAY0322-B78550  size=$5.00  ask=6.0%  contracts=83.3  expiry_in=812s  open=1
+2026-05-03 21:46:28,104 INFO engine.simulator: PENDING  KXBTC-26MAY0322-B78450  size=$5.00  ask=3.0%  contracts=166.7  expiry_in=812s  open=2
+2026-05-03 21:46:28,104 INFO engine.simulator: PENDING  KXBTC-26MAY0322-B78650  size=$5.00  ask=11.0%  contracts=45.5  expiry_in=812s  open=3
+2026-05-03 21:46:28,104 INFO engine.simulator: PENDING_STATUS  count=3  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859188  delta=+812s
+2026-05-03 21:46:48,009 INFO __main__: Heartbeat: btc=$78823.00  active_markets=471  signals=3  pnl=$169.34
+2026-05-03 21:46:49,380 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:46:49,602 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:46:49,703 INFO engine.arbitrage: SIGNAL  KXBTC-26MAY0322-B78350  $78300-$78550  btc=78823.00  kalshi=2.0%  implied=15.2%  div=13.2%
+2026-05-03 21:46:49,712 INFO engine.simulator: PENDING  KXBTC-26MAY0322-B78350  size=$5.00  ask=4.0%  contracts=125.0  expiry_in=790s  open=4
+2026-05-03 21:46:52,929 INFO __main__: Heartbeat: btc=$78823.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:46:54,827 INFO engine.arbitrage: SIGNAL  KXBTC-26MAY0322-B79150  $79100-$79350  btc=78862.00  kalshi=4.5%  implied=16.6%  div=12.1%
+2026-05-03 21:46:54,837 INFO engine.simulator: PENDING  KXBTC-26MAY0322-B79150  size=$5.00  ask=7.0%  contracts=71.4  expiry_in=785s  open=5
+2026-05-03 21:46:58,948 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859219  delta=+781s
+2026-05-03 21:47:02,291 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-03 21:47:18,014 INFO __main__: Heartbeat: btc=$78848.00  active_markets=471  signals=5  pnl=$169.34
+2026-05-03 21:47:20,813 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:47:21,048 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:47:22,936 INFO __main__: Heartbeat: btc=$78848.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:47:29,776 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859250  delta=+750s
+2026-05-03 21:47:48,029 INFO __main__: Heartbeat: btc=$78853.00  active_markets=471  signals=5  pnl=$169.34
+2026-05-03 21:47:52,182 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-03 21:47:52,411 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-03 21:47:52,951 INFO __main__: Heartbeat: btc=$78859.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-03 21:48:00,689 INFO engine.simulator: PENDING_STATUS  count=5  first=KXBTC-26MAY0322-B78550  expiry_time=1777860000.0  now=1777859281  delta=+719s
+2026-05-03 21:48:02,741 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
