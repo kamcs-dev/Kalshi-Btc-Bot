@@ -58,7 +58,7 @@ def load_settings() -> Settings:
             "KALSHI_BASE_URL",
             "https://api.elections.kalshi.com/trade-api/v2",
         ).rstrip("/"),
-        market_refresh_seconds=_int("MARKET_REFRESH_SECONDS", 15),
+        market_refresh_seconds=_int("MARKET_REFRESH_SECONDS", 45),
         simulated_trade_size_usd=_float("SIMULATED_TRADE_SIZE_USD", 5.0),
         starting_balance=_float("STARTING_BALANCE", 100.0),
         max_hours_to_expiry=_float("MAX_HOURS_TO_EXPIRY", 6.0),

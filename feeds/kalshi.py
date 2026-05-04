@@ -332,19 +332,24 @@ class KalshiFeed:
             log.exception("_refresh_markets crashed: %s", exc)
 
     async def _refresh_prices(self) -> None:
-        """Fast update: fetch page 1 per series (nearest-expiry markets), update quotes."""
+        """Quote refresh: walk all pages per series, update bid/ask on known markets only."""
+        now = time.time()
         for series in self.series:
-            raws, _ = await self._fetch_page(series)
-            for raw in raws:
-                ticker = raw.get("ticker")
-                if not ticker or ticker not in self.markets:
-                    continue
-                m = self.markets[ticker]
-                bid = _parse_dollars(raw.get("yes_bid_dollars"))
-                ask = _parse_dollars(raw.get("yes_ask_dollars"))
-                if bid is None and ask is None:
-                    continue
-                m.yes_bid = bid
-                m.yes_ask = ask
-                m.midpoint = _midpoint(bid, ask)
-                m.last_updated = time.time()
+            cursor = ""
+            for _ in range(10):
+                raws, cursor = await self._fetch_page(series, cursor)
+                for raw in raws:
+                    ticker = raw.get("ticker")
+                    if not ticker or ticker not in self.markets:
+                        continue
+                    bid = _parse_dollars(raw.get("yes_bid_dollars"))
+                    ask = _parse_dollars(raw.get("yes_ask_dollars"))
+                    if bid is None and ask is None:
+                        continue
+                    m = self.markets[ticker]
+                    m.yes_bid = bid
+                    m.yes_ask = ask
+                    m.midpoint = _midpoint(bid, ask)
+                    m.last_updated = now
+                if not cursor:
+                    break
