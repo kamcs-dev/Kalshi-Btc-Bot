@@ -67,11 +67,21 @@ class TraderApp(App):
         height: auto;
         border: solid $warning;
     }
-    #footer-bar {
+    #footer-equity {
         height: 3;
         background: $panel;
         border: solid $primary;
         padding: 0 2;
+        text-align: left;
+        content-align: left middle;
+    }
+    #footer-status {
+        height: 3;
+        background: $panel;
+        border: solid $primary;
+        padding: 0 2;
+        text-align: left;
+        content-align: left middle;
     }
     """
 
@@ -87,7 +97,8 @@ class TraderApp(App):
         yield Static("", id="markets-title")
         yield DataTable(id="markets-table", cursor_type="none")
         yield DataTable(id="trades-table", cursor_type="none")
-        yield Static("", id="footer-bar")
+        yield Static("", id="footer-equity", markup=False)
+        yield Static("", id="footer-status", markup=False)
 
     def on_mount(self) -> None:
         self.query_one("#atm-table", DataTable).add_columns(
@@ -284,7 +295,6 @@ class TraderApp(App):
         diff     = equity - d.simulator.starting_balance
         pct      = (diff / d.simulator.starting_balance * 100) if d.simulator.starting_balance else 0.0
         bal_col  = "green" if diff > 0 else ("red" if diff < 0 else "white")
-        dep_str  = f"  ([yellow]${deployed:,.2f} in {n_open} open[/])" if n_open else ""
         uptime   = int(time.time() - d.started_at)
         h, rem   = divmod(uptime, 3600)
         m_up, s  = divmod(rem, 60)
@@ -293,14 +303,26 @@ class TraderApp(App):
         pnl      = d.simulator.cumulative_pnl
         pnl_col  = "green" if pnl >= 0 else "red"
 
-        self.query_one("#footer-bar", Static).update(
-            f"  [dim]Paper Equity:[/] ${d.simulator.starting_balance:,.2f} → "
-            f"[{bal_col}]${equity:,.2f}  [{diff:+,.2f} | {pct:+.2f}%][/]{dep_str}   "
-            f"[dim]fees=[/]${d.simulator.total_fees:.2f}   "
-            f"[dim]uptime[/] {h:02d}:{m_up:02d}:{s:02d}   "
-            f"[dim]kalshi:[/] [{k_sty}]{k_state}[/]   "
-            f"[dim]P&L:[/] [{pnl_col}]${pnl:+,.2f}[/]"
-        )
+        eq = Text(no_wrap=True, justify="left")
+        eq.append("  Paper Equity: ", style="dim")
+        eq.append(f"${d.simulator.starting_balance:,.2f} → ")
+        eq.append(f"${equity:,.2f}  [{diff:+,.2f} | {pct:+.2f}%]", style=bal_col)
+        if n_open:
+            eq.append(f"  (${deployed:,.2f} in {n_open} open)", style="dim")
+        self.query_one("#footer-equity", Static).update(eq)
+
+        st = Text(no_wrap=True, justify="left")
+        st.append("  uptime ", style="dim")
+        st.append(f"{h:02d}:{m_up:02d}:{s:02d}")
+        st.append("  |  kalshi: ", style="dim")
+        st.append(k_state, style=k_sty)
+        st.append("  |  fees=", style="dim")
+        st.append(f"${d.simulator.total_fees:.2f}")
+        st.append("  |  signals: ", style="dim")
+        st.append(str(d.simulator.total_signals))
+        st.append("  |  P&L: ", style="dim")
+        st.append(f"${pnl:+,.2f}", style=pnl_col)
+        self.query_one("#footer-status", Static).update(st)
 
 
 async def run_dashboard(dashboard: Dashboard) -> None:
