@@ -49,7 +49,7 @@ def load_settings() -> Settings:
     log_path.parent.mkdir(parents=True, exist_ok=True)
 
     return Settings(
-        divergence_threshold=_float("DIVERGENCE_THRESHOLD", 0.15),
+        divergence_threshold=_float("DIVERGENCE_THRESHOLD", 0.12),
         momentum_window_seconds=_int("MOMENTUM_WINDOW_SECONDS", 30),
         poll_interval_seconds=_float("POLL_INTERVAL_SECONDS", 2.0),
         min_odds_for_entry=_float("MIN_ODDS_FOR_ENTRY", 0.02),
@@ -63,7 +63,7 @@ def load_settings() -> Settings:
         simulated_trade_size_usd=_float("SIMULATED_TRADE_SIZE_USD", 5.0),
         starting_balance=_float("STARTING_BALANCE", 100.0),
         max_hours_to_expiry=_float("MAX_HOURS_TO_EXPIRY", 6.0),
-        max_entry_price=_float("MAX_ENTRY_PRICE", 0.12),
+        max_entry_price=_float("MAX_ENTRY_PRICE", 1.0),
     )
 
 
