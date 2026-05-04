@@ -63,6 +63,10 @@ class TraderApp(App):
         height: auto;
         border: solid $secondary;
     }
+    #trades-title {
+        height: 1;
+        padding: 0 0;
+    }
     #trades-table {
         height: auto;
         border: solid $warning;
@@ -96,6 +100,7 @@ class TraderApp(App):
         yield DataTable(id="atm-table", cursor_type="none")
         yield Static("", id="markets-title")
         yield DataTable(id="markets-table", cursor_type="none")
+        yield Static("", id="trades-title")
         yield DataTable(id="trades-table", cursor_type="none")
         yield Static("", id="footer-equity", markup=False)
         yield Static("", id="footer-status", markup=False)
@@ -261,6 +266,13 @@ class TraderApp(App):
             )
 
         # ── resolved trades ───────────────────────────────────────────
+        pending_count = len(d.simulator.pending)
+        self.query_one("#trades-title", Static).update(
+            f"  [bold magenta]RESOLVED TRADES[/]  "
+            f"[dim]({d.simulator.total_resolved} resolved"
+            + (f"  {pending_count} pending" if pending_count else "")
+            + "[/])"
+        )
         trades_tbl = self.query_one("#trades-table", DataTable)
         trades_tbl.clear()
         recent = list(d.simulator.recent)[::-1][:Dashboard.MAX_SIGNAL_ROWS]
