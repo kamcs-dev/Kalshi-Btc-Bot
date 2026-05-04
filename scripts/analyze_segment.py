@@ -11,9 +11,13 @@ import csv
 import re
 import sys
 from collections import defaultdict
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
+from zoneinfo import ZoneInfo
 
 
 # ── ticker → expiry ───────────────────────────────────────────────────────────
@@ -22,9 +26,14 @@ _MONTH_MAP = {
     "JAN": 1, "FEB": 2, "MAR": 3, "APR": 4, "MAY": 5,  "JUN": 6,
     "JUL": 7, "AUG": 8, "SEP": 9, "OCT": 10, "NOV": 11, "DEC": 12,
 }
+_ET = ZoneInfo("America/New_York")
 
 def _parse_expiry(market_id: str) -> Optional[datetime]:
-    """Extract expiry from ticker, e.g. KXBTC-26MAY0121-B78150 → 2026-05-01 21:00 UTC."""
+    """Extract expiry from ticker, e.g. KXBTC-26MAY0415-B79850 → 2026-05-04 19:00 UTC.
+
+    The hour component is US Eastern Time (ET); the returned datetime is UTC-aware.
+    Format: KX{ASSET}-{YY}{MON}{DD}{HH}-B{floor}
+    """
     m = re.match(r"^KX[A-Z]+-(\d{2})([A-Z]{3})(\d{2,4})-B", market_id)
     if not m:
         return None
@@ -36,9 +45,10 @@ def _parse_expiry(market_id: str) -> Optional[datetime]:
     try:
         if len(rest) == 4:          # DDHH — intraday contract
             day, hour = int(rest[:2]), int(rest[2:])
-            return datetime(year, month, day, hour, 0, tzinfo=timezone.utc)
-        else:                        # DD — daily contract, closes at market end
-            return datetime(year, month, int(rest), 23, 0, tzinfo=timezone.utc)
+        else:                        # DD — daily contract, closes at end of day ET
+            day, hour = int(rest), 23
+        dt_et = datetime(year, month, day, hour, 0, tzinfo=_ET)
+        return dt_et.astimezone(timezone.utc)
     except ValueError:
         return None
 
@@ -113,11 +123,11 @@ def analyze(rows: list[dict]) -> dict:
     for r in rows:
         ask = float(r["simulated_entry"])
         if ask < 0.03:
-            bucket = "0–3%"
+            bucket = "0-3%"
         elif ask < 0.06:
-            bucket = "3–6%"
+            bucket = "3-6%"
         elif ask < 0.10:
-            bucket = "6–10%"
+            bucket = "6-10%"
         else:
             bucket = "10%+"
         ask_total[bucket] += 1
@@ -227,7 +237,7 @@ def print_report(s: dict, label: str = "") -> None:
             _row(bucket, _winrate(d["wins"], d["total"]))
 
     print("\n  BY ENTRY PRICE (ASK)")
-    for bucket in ("0–3%", "3–6%", "6–10%", "10%+"):
+    for bucket in ("0-3%", "3-6%", "6-10%", "10%+"):
         d = s["by_ask"].get(bucket)
         if d:
             _row(bucket, _winrate(d["wins"], d["total"]))
@@ -327,7 +337,7 @@ def print_comparison(s1: dict, s2: dict, label1: str, label2: str) -> None:
         _crow(bucket, _winrate(d1["wins"], d1["total"]), _winrate(d2["wins"], d2["total"]), delta)
 
     print("\n  BY ENTRY PRICE (ASK)")
-    for bucket in ("0–3%", "3–6%", "6–10%", "10%+"):
+    for bucket in ("0-3%", "3-6%", "6-10%", "10%+"):
         d1 = s1["by_ask"].get(bucket, {"wins": 0, "total": 0})
         d2 = s2["by_ask"].get(bucket, {"wins": 0, "total": 0})
         if not d1["total"] and not d2["total"]:

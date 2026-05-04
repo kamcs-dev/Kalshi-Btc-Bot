@@ -2647,3 +2647,63 @@
 2026-05-04 19:14:18,661 INFO feeds.kalshi: Kalshi: running full market discovery
 2026-05-04 19:14:18,836 INFO feeds.kalshi: Kalshi: discovery complete
 2026-05-04 19:14:21,577 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-04 19:14:43,071 INFO __main__: Heartbeat: btc=$79910.00  active_markets=471  signals=41  pnl=$274.50
+2026-05-04 19:14:45,265 INFO __main__: Heartbeat: btc=$79910.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-04 19:15:04,874 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-04 19:15:05,042 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-04 19:15:13,086 INFO __main__: Heartbeat: btc=$79916.00  active_markets=471  signals=41  pnl=$274.50
+2026-05-04 19:15:15,267 INFO __main__: Heartbeat: btc=$79916.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-04 19:15:21,983 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-04 19:15:43,089 INFO __main__: Heartbeat: btc=$79916.00  active_markets=471  signals=41  pnl=$274.50
+2026-05-04 19:15:45,277 INFO __main__: Heartbeat: btc=$79909.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-04 19:15:50,963 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-04 19:15:51,151 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-04 19:16:13,094 INFO __main__: Heartbeat: btc=$79909.00  active_markets=471  signals=41  pnl=$274.50
+2026-05-04 19:16:15,279 INFO __main__: Heartbeat: btc=$79898.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-04 19:16:22,370 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-04 19:16:37,104 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-04 19:16:37,281 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-04 19:16:43,099 INFO __main__: Heartbeat: btc=$79899.00  active_markets=471  signals=41  pnl=$274.50
+2026-05-04 19:16:45,289 INFO __main__: Heartbeat: btc=$79899.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-04 19:17:13,108 INFO __main__: Heartbeat: btc=$79899.00  active_markets=471  signals=41  pnl=$274.50
+2026-05-04 19:17:15,302 INFO __main__: Heartbeat: btc=$79899.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-04 19:17:22,754 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-04 19:17:23,261 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-04 19:17:23,430 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-04 19:17:43,154 INFO __main__: Heartbeat: btc=$79897.00  active_markets=471  signals=41  pnl=$274.50
+2026-05-04 19:17:45,310 INFO __main__: Heartbeat: btc=$79897.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-04 19:18:09,692 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-04 19:18:09,863 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-04 19:18:13,158 INFO __main__: Heartbeat: btc=$79897.00  active_markets=471  signals=41  pnl=$274.50
+2026-05-04 19:18:15,312 INFO __main__: Heartbeat: btc=$79897.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-04 19:18:23,225 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-04 19:18:43,168 INFO __main__: Heartbeat: btc=$79888.00  active_markets=471  signals=41  pnl=$274.50
+2026-05-04 19:18:45,327 INFO __main__: Heartbeat: btc=$79888.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-04 19:18:55,865 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-04 19:18:56,039 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-04 19:19:13,168 INFO __main__: Heartbeat: btc=$79886.00  active_markets=471  signals=41  pnl=$274.50
+2026-05-04 19:19:15,332 INFO __main__: Heartbeat: btc=$79886.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-04 19:19:23,676 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-04 19:19:41,901 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-04 19:19:42,069 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-04 19:19:43,169 INFO __main__: Heartbeat: btc=$79887.00  active_markets=471  signals=41  pnl=$274.50
+2026-05-04 19:19:45,337 INFO __main__: Heartbeat: btc=$79887.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-04 19:20:13,180 INFO __main__: Heartbeat: btc=$79904.00  active_markets=471  signals=41  pnl=$274.50
+2026-05-04 19:20:15,338 INFO __main__: Heartbeat: btc=$79904.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-04 19:20:24,066 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-04 19:20:28,039 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-04 19:20:28,229 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-04 19:20:43,186 INFO __main__: Heartbeat: btc=$79904.00  active_markets=471  signals=41  pnl=$274.50
+2026-05-04 19:20:45,349 INFO __main__: Heartbeat: btc=$79904.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-04 19:21:13,189 INFO __main__: Heartbeat: btc=$79906.00  active_markets=471  signals=41  pnl=$274.50
+2026-05-04 19:21:14,197 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-04 19:21:14,391 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-04 19:21:15,358 INFO __main__: Heartbeat: btc=$79906.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-04 19:21:24,515 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)
+2026-05-04 19:21:43,200 INFO __main__: Heartbeat: btc=$79906.00  active_markets=471  signals=41  pnl=$274.50
+2026-05-04 19:21:45,369 INFO __main__: Heartbeat: btc=$0.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-04 19:22:00,287 INFO feeds.kalshi: Kalshi: running full market discovery
+2026-05-04 19:22:00,478 INFO feeds.kalshi: Kalshi: discovery complete
+2026-05-04 19:22:13,210 INFO __main__: Heartbeat: btc=$79909.00  active_markets=471  signals=41  pnl=$274.50
+2026-05-04 19:22:15,371 INFO __main__: Heartbeat: btc=$79909.00  active_markets=8  signals=0  pnl=$0.00
+2026-05-04 19:22:24,856 INFO feeds.kalshi: Kalshi: discovered 483 markets, 8 active (ABOVE/BELOW with quotes)

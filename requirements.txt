@@ -6,3 +6,4 @@ aiosqlite>=0.19.0
 requests>=2.31.0
 scipy>=1.12.0
 textual>=0.47.0
+tzdata>=2024.1
