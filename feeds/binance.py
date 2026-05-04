@@ -96,13 +96,12 @@ class BinancePriceFeed:
         x = max(-1.0, min(1.0, pct_change / scale))
         return 0.5 + 0.45 * x
 
-    def _switch_to_fallback(self, reason: str) -> None:
+    def _switch_to_fallback(self) -> None:
         if self._using_fallback:
             return
         self._using_fallback = True
         self._active_url = self.fallback_url
         self._consecutive_failures = 0
-        log.warning("Switching BTC price feed to Bitstamp fallback (%s)", reason)
 
     async def run(self) -> None:
         """Connect, consume messages, auto-reconnect forever."""
@@ -127,15 +126,17 @@ class BinancePriceFeed:
                         await self._handle(raw)
             except InvalidStatus as exc:
                 failed = True
-                failure_reason = f"HTTP {getattr(exc.response, 'status_code', '?')}"
-                log.warning("%s WS rejected: %s -- reconnecting in %.1fs",
-                            self.source, failure_reason, backoff)
-                # HTTP 451 = region-blocked; switch immediately rather than
-                # burning two more retries.
-                if not self._using_fallback and getattr(exc.response, "status_code", None) == 451:
-                    self._switch_to_fallback("Binance returned HTTP 451")
+                status = getattr(exc.response, "status_code", None)
+                failure_reason = f"HTTP {status or '?'}"
+                # HTTP 451 = region-blocked; switch immediately and log a single
+                # clean line rather than the "reconnecting in Xs" noise.
+                if not self._using_fallback and status == 451:
+                    log.info("BTC price feed: Binance unavailable (HTTP 451), using Bitstamp fallback")
+                    self._switch_to_fallback()
                     backoff = 1.0
                     continue
+                log.warning("%s WS rejected: %s -- reconnecting in %.1fs",
+                            self.source, failure_reason, backoff)
             except (ConnectionClosed, OSError, asyncio.TimeoutError, WebSocketException) as exc:
                 failed = True
                 failure_reason = str(exc)
@@ -154,9 +155,11 @@ class BinancePriceFeed:
                     not self._using_fallback
                     and self._consecutive_failures >= FAILOVER_AFTER_RETRIES
                 ):
-                    self._switch_to_fallback(
-                        f"{self._consecutive_failures} consecutive failures: {failure_reason}"
+                    log.warning(
+                        "BTC price feed: switching to Bitstamp fallback after %d consecutive failures (%s)",
+                        self._consecutive_failures, failure_reason,
                     )
+                    self._switch_to_fallback()
                     backoff = 1.0
                     continue
 
