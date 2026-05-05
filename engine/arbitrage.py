@@ -101,7 +101,9 @@ class ArbitrageEngine:
         kalshi: KalshiFeed,
         threshold: float,
         min_odds_for_entry: float,
-        max_entry_price: float = 0.12,
+        max_entry_price: float = 1.0,
+        max_minutes_to_expiry: Optional[float] = 15.0,
+        min_entry_price: float = 0.10,
         hourly_vol: float = HOURLY_VOL,
     ):
         self.binance = binance
@@ -109,6 +111,8 @@ class ArbitrageEngine:
         self.threshold = threshold
         self.min_odds_for_entry = min_odds_for_entry
         self.max_entry_price = max_entry_price
+        self.max_minutes_to_expiry = max_minutes_to_expiry
+        self.min_entry_price = min_entry_price
         self.hourly_vol = hourly_vol
         # Maps ticker → unix timestamp until which the ticker is blocked.
         # Set to the contract's expiry_time when a signal fires, so the same
@@ -151,9 +155,13 @@ class ArbitrageEngine:
         now = time.time()
         out = []
         for m in markets[:n]:
+            secs = m.seconds_to_expiry
+            tte_min = secs / 60.0 if secs is not None else None
             implied = bracket_implied_prob(m, price, self.hourly_vol)
             mid = m.midpoint
-            if implied is None:
+            if self.max_minutes_to_expiry is not None and (tte_min is None or tte_min > self.max_minutes_to_expiry):
+                reason = f"TTE_TOO_HIGH ({tte_min:.0f}m > max {self.max_minutes_to_expiry:.0f}m)" if tte_min is not None else "NO_EXPIRY"
+            elif implied is None:
                 reason = "NO_EXPIRY"
             elif implied < self.min_odds_for_entry:
                 reason = f"IMPL_TOO_LOW ({implied:.1%} < min {self.min_odds_for_entry:.1%})"
@@ -163,6 +171,8 @@ class ArbitrageEngine:
                 div = implied - mid
                 if div < self.threshold:
                     reason = f"DIV_TOO_LOW ({div:+.1%} < threshold {self.threshold:.1%})"
+                elif m.yes_ask is not None and m.yes_ask < self.min_entry_price:
+                    reason = f"ASK_TOO_LOW ({m.yes_ask:.1%} < min {self.min_entry_price:.1%})"
                 elif m.yes_ask is not None and m.yes_ask > self.max_entry_price:
                     reason = f"ASK_TOO_HIGH ({m.yes_ask:.1%} > max {self.max_entry_price:.1%})"
                 elif now < self._blocked_until.get(m.ticker, 0.0):
@@ -190,6 +200,11 @@ class ArbitrageEngine:
         if market.midpoint is None:
             return None
 
+        if self.max_minutes_to_expiry is not None:
+            secs = market.seconds_to_expiry
+            if secs is None or secs / 60.0 > self.max_minutes_to_expiry:
+                return None
+
         implied = bracket_implied_prob(market, price, self.hourly_vol)
         if implied is None or implied < self.min_odds_for_entry - 0.001:
             log.debug(
@@ -209,6 +224,13 @@ class ArbitrageEngine:
             return None
 
         if now < self._blocked_until.get(market.ticker, 0.0):
+            return None
+
+        if market.yes_ask is not None and market.yes_ask < self.min_entry_price:
+            log.debug(
+                "SKIP  %s  yes_ask=%.1f%%  min_entry=%.1f%%  [ASK_TOO_LOW]",
+                market.ticker, market.yes_ask * 100, self.min_entry_price * 100,
+            )
             return None
 
         if market.yes_ask is not None and market.yes_ask > self.max_entry_price:

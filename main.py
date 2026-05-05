@@ -82,7 +82,13 @@ async def amain(args: argparse.Namespace) -> None:
         max_hours_to_expiry=SETTINGS.max_hours_to_expiry,
     )
     simulator = Simulator(SETTINGS.log_file, SETTINGS.simulated_trade_size_usd, SETTINGS.starting_balance, SETTINGS.max_entry_price)
-    engine = ArbitrageEngine(binance, kalshi, args.threshold, SETTINGS.min_odds_for_entry, SETTINGS.max_entry_price)
+    engine = ArbitrageEngine(
+        binance, kalshi, args.threshold,
+        SETTINGS.min_odds_for_entry,
+        SETTINGS.max_entry_price,
+        SETTINGS.max_minutes_to_expiry,
+        SETTINGS.min_entry_price,
+    )
 
     tasks = [
         asyncio.create_task(binance.run(), name="binance"),

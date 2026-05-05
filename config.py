@@ -40,6 +40,8 @@ class Settings:
     starting_balance: float
     max_hours_to_expiry: float
     max_entry_price: float
+    max_minutes_to_expiry: float
+    min_entry_price: float
 
 
 def load_settings() -> Settings:
@@ -64,6 +66,8 @@ def load_settings() -> Settings:
         starting_balance=_float("STARTING_BALANCE", 100.0),
         max_hours_to_expiry=_float("MAX_HOURS_TO_EXPIRY", 6.0),
         max_entry_price=_float("MAX_ENTRY_PRICE", 1.0),
+        max_minutes_to_expiry=_float("MAX_MINUTES_TO_EXPIRY", 15.0),
+        min_entry_price=_float("MIN_ENTRY_PRICE", 0.10),
     )
 
 
