@@ -88,6 +88,7 @@ async def amain(args: argparse.Namespace) -> None:
         SETTINGS.max_entry_price,
         SETTINGS.max_minutes_to_expiry,
         SETTINGS.min_entry_price,
+        skipped_log=SETTINGS.log_file.parent / "skipped.csv",
     )
 
     tasks = [

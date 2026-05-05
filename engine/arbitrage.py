@@ -14,9 +14,11 @@ implied probability; mispricings there are the primary target.
 """
 from __future__ import annotations
 
+import csv
 import logging
 import time
 from dataclasses import dataclass, asdict
+from pathlib import Path
 from typing import List, Optional
 
 from scipy.stats import norm
@@ -28,6 +30,12 @@ log = logging.getLogger(__name__)
 
 HOURLY_VOL = 0.01    # 1% per hour default (~93% annualised for BTC)
 MIN_HOURS  = 1 / 12  # 5-minute floor so sigma never collapses to zero
+
+SKIPPED_FIELDS = [
+    "timestamp", "ticker", "floor", "ceiling",
+    "divergence", "implied", "market_odds",
+    "minutes_to_expiry", "yes_ask", "skip_reason",
+]
 
 
 def bracket_implied_prob(
@@ -105,6 +113,7 @@ class ArbitrageEngine:
         max_minutes_to_expiry: Optional[float] = 15.0,
         min_entry_price: float = 0.10,
         hourly_vol: float = HOURLY_VOL,
+        skipped_log: Optional[Path] = None,
     ):
         self.binance = binance
         self.kalshi = kalshi
@@ -114,10 +123,53 @@ class ArbitrageEngine:
         self.max_minutes_to_expiry = max_minutes_to_expiry
         self.min_entry_price = min_entry_price
         self.hourly_vol = hourly_vol
+        self.skipped_log = skipped_log
         # Maps ticker → unix timestamp until which the ticker is blocked.
         # Set to the contract's expiry_time when a signal fires, so the same
         # ticker cannot fire again until the contract expires.
         self._blocked_until: dict[str, float] = {}
+        self._ensure_skipped_csv()
+
+    def _ensure_skipped_csv(self) -> None:
+        if self.skipped_log is None:
+            return
+        self.skipped_log.parent.mkdir(parents=True, exist_ok=True)
+        if not self.skipped_log.exists() or self.skipped_log.stat().st_size == 0:
+            with self.skipped_log.open("w", newline="") as f:
+                csv.DictWriter(f, fieldnames=SKIPPED_FIELDS).writeheader()
+
+    def _log_skipped(
+        self,
+        market: KalshiMarket,
+        now: float,
+        implied: float,
+        divergence: float,
+        minutes_to_expiry: Optional[float],
+        reason: str,
+    ) -> None:
+        log.debug(
+            "SKIPPED  %s  div=%+.1f%%  reason=%s",
+            market.ticker, divergence * 100, reason,
+        )
+        if self.skipped_log is None:
+            return
+        row = {
+            "timestamp":        f"{now:.3f}",
+            "ticker":           market.ticker,
+            "floor":            f"{market.strike:.2f}",
+            "ceiling":          f"{market.ceiling:.2f}",
+            "divergence":       f"{divergence:.4f}",
+            "implied":          f"{implied:.4f}",
+            "market_odds":      f"{market.midpoint:.4f}",
+            "minutes_to_expiry": f"{minutes_to_expiry:.1f}" if minutes_to_expiry is not None else "",
+            "yes_ask":          f"{market.yes_ask:.4f}" if market.yes_ask is not None else "",
+            "skip_reason":      reason,
+        }
+        try:
+            with self.skipped_log.open("a", newline="") as f:
+                csv.DictWriter(f, fieldnames=SKIPPED_FIELDS).writerow(row)
+        except OSError as exc:
+            log.warning("Could not append to skipped log %s: %s", self.skipped_log, exc)
 
     def evaluate(self) -> List[Signal]:
         price = self.binance.current_price
@@ -200,11 +252,6 @@ class ArbitrageEngine:
         if market.midpoint is None:
             return None
 
-        if self.max_minutes_to_expiry is not None:
-            secs = market.seconds_to_expiry
-            if secs is None or secs / 60.0 > self.max_minutes_to_expiry:
-                return None
-
         implied = bracket_implied_prob(market, price, self.hourly_vol)
         if implied is None or implied < self.min_odds_for_entry - 0.001:
             log.debug(
@@ -226,11 +273,17 @@ class ArbitrageEngine:
         if now < self._blocked_until.get(market.ticker, 0.0):
             return None
 
+        # Divergence threshold passed — skips beyond this point are recorded.
+        secs = market.seconds_to_expiry
+        minutes_to_expiry = secs / 60.0 if secs is not None else None
+
+        if self.max_minutes_to_expiry is not None:
+            if minutes_to_expiry is None or minutes_to_expiry > self.max_minutes_to_expiry:
+                self._log_skipped(market, now, implied, divergence, minutes_to_expiry, "TTE_TOO_HIGH")
+                return None
+
         if market.yes_ask is not None and market.yes_ask < self.min_entry_price:
-            log.debug(
-                "SKIP  %s  yes_ask=%.1f%%  min_entry=%.1f%%  [ASK_TOO_LOW]",
-                market.ticker, market.yes_ask * 100, self.min_entry_price * 100,
-            )
+            self._log_skipped(market, now, implied, divergence, minutes_to_expiry, "ASK_TOO_LOW")
             return None
 
         if market.yes_ask is not None and market.yes_ask > self.max_entry_price:
