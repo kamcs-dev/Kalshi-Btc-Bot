@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import csv
 import datetime
 import json
 import logging
@@ -27,6 +28,12 @@ from engine.arbitrage import Signal
 log = logging.getLogger(__name__)
 
 KALSHI_BASE_URL = "https://api.elections.kalshi.com"
+
+LIVE_TRADE_FIELDS = [
+    "event_type", "timestamp", "order_id", "ticker",
+    "side", "count", "price_cents", "trade_size_usd",
+    "result", "pnl_usd",
+]
 
 
 @dataclass
@@ -176,7 +183,22 @@ class LiveTrader:
         state_file = risk_state_file or Path(__file__).resolve().parent.parent / "data" / "risk_state.json"
         self.risk = DailyRiskTracker(daily_loss_limit, state_file)
         self._seen_settlements_file = state_file.parent / "seen_settlements.json"
+        self._live_log_file = state_file.parent / "live_trades.csv"
         self._fee_audit_done = False
+        self._ensure_live_csv()
+
+    def _ensure_live_csv(self) -> None:
+        self._live_log_file.parent.mkdir(parents=True, exist_ok=True)
+        if not self._live_log_file.exists() or self._live_log_file.stat().st_size == 0:
+            with self._live_log_file.open("w", newline="") as f:
+                csv.DictWriter(f, fieldnames=LIVE_TRADE_FIELDS).writeheader()
+
+    def _append_live_row(self, row: dict) -> None:
+        try:
+            with self._live_log_file.open("a", newline="") as f:
+                csv.DictWriter(f, fieldnames=LIVE_TRADE_FIELDS).writerow(row)
+        except OSError as exc:
+            log.warning("Could not append to live trades log: %s", exc)
 
     def _sign(self, text: str) -> str:
         message = text.encode("utf-8")
@@ -276,6 +298,18 @@ class LiveTrader:
                 price_cents=price_cents,
                 trade_size_usd=self.trade_size_usd,
             ))
+            self._append_live_row({
+                "event_type": "PLACED",
+                "timestamp": f"{time.time():.3f}",
+                "order_id": order_id,
+                "ticker": signal.market_id,
+                "side": "yes",
+                "count": count,
+                "price_cents": price_cents,
+                "trade_size_usd": f"{self.trade_size_usd:.2f}",
+                "result": "",
+                "pnl_usd": "",
+            })
 
     # ── settlement polling ────────────────────────────────────────────────────
 
@@ -384,6 +418,18 @@ class LiveTrader:
                 )
 
                 self.risk.record_pnl(pnl)
+                self._append_live_row({
+                    "event_type": "SETTLED",
+                    "timestamp": f"{time.time():.3f}",
+                    "order_id": pos.order_id,
+                    "ticker": ticker,
+                    "side": "",
+                    "count": "",
+                    "price_cents": "",
+                    "trade_size_usd": "",
+                    "result": result.upper(),
+                    "pnl_usd": f"{pnl:.4f}",
+                })
                 newly_settled.add(ticker)
 
             cursor = data.get("cursor", "")
