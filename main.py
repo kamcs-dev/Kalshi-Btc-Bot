@@ -5,6 +5,7 @@ import argparse
 import asyncio
 import logging
 import sys
+import time
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -45,12 +46,28 @@ def setup_logging(use_ui: bool) -> None:
     )
 
 
-async def signal_loop(engine: ArbitrageEngine, simulator: Simulator, binance: BinancePriceFeed) -> None:
+async def signal_loop(
+    engine: ArbitrageEngine,
+    simulator: Simulator,
+    binance: BinancePriceFeed,
+    live_trader=None,
+) -> None:
     while True:
         try:
             signals = engine.evaluate()
             if signals:
                 simulator.handle(signals)
+                if live_trader is not None:
+                    last_tick = binance._last_msg_at
+                    stale = last_tick is None or (time.time() - last_tick) > SETTINGS.max_price_feed_staleness_sec
+                    if stale:
+                        log.warning(
+                            "LIVE_ORDER skipped: BTC price feed stale (last_tick=%.0fs ago)",
+                            time.time() - (last_tick or 0),
+                        )
+                    else:
+                        for sig in signals:
+                            live_trader.handle(sig)
             simulator.resolve_pending(binance.current_price)
         except Exception:  # noqa: BLE001
             logging.exception("Signal loop iteration failed")
@@ -82,6 +99,20 @@ async def amain(args: argparse.Namespace) -> None:
         max_hours_to_expiry=SETTINGS.max_hours_to_expiry,
     )
     simulator = Simulator(SETTINGS.log_file, SETTINGS.simulated_trade_size_usd, SETTINGS.starting_balance, SETTINGS.max_entry_price)
+
+    live_trader = None
+    if SETTINGS.live_trading:
+        from engine.live_trader import LiveTrader
+        live_trader = LiveTrader(
+            api_key_id=SETTINGS.kalshi_api_key_id,
+            private_key_path=SETTINGS.kalshi_private_key_path,
+            trade_size_usd=SETTINGS.live_trade_size_usd,
+            max_position_usd=SETTINGS.max_live_position_usd,
+            daily_loss_limit=SETTINGS.daily_loss_limit,
+            risk_state_file=SETTINGS.log_file.parent / "risk_state.json",
+        )
+        log.warning("LIVE TRADING ENABLED — real orders will be placed on Kalshi")
+
     engine = ArbitrageEngine(
         binance, kalshi, args.threshold,
         SETTINGS.min_odds_for_entry,
@@ -94,7 +125,7 @@ async def amain(args: argparse.Namespace) -> None:
     tasks = [
         asyncio.create_task(binance.run(), name="binance"),
         asyncio.create_task(kalshi.run(), name="kalshi"),
-        asyncio.create_task(signal_loop(engine, simulator, binance), name="signals"),
+        asyncio.create_task(signal_loop(engine, simulator, binance, live_trader), name="signals"),
         asyncio.create_task(status_loop(binance, kalshi, simulator), name="status"),
     ]
     if not args.no_ui:

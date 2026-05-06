@@ -26,6 +26,13 @@ def _str(name: str, default: str) -> str:
     return raw if raw not in (None, "") else default
 
 
+def _bool(name: str, default: bool) -> bool:
+    raw = os.getenv(name)
+    if raw in (None, ""):
+        return default
+    return raw.strip().lower() in ("1", "true", "yes")
+
+
 @dataclass
 class Settings:
     divergence_threshold: float
@@ -42,6 +49,13 @@ class Settings:
     max_entry_price: float
     max_minutes_to_expiry: float
     min_entry_price: float
+    live_trading: bool
+    kalshi_api_key_id: str
+    kalshi_private_key_path: str
+    live_trade_size_usd: float
+    max_live_position_usd: float
+    daily_loss_limit: float
+    max_price_feed_staleness_sec: int
 
 
 def load_settings() -> Settings:
@@ -68,6 +82,13 @@ def load_settings() -> Settings:
         max_entry_price=_float("MAX_ENTRY_PRICE", 1.0),
         max_minutes_to_expiry=_float("MAX_MINUTES_TO_EXPIRY", 15.0),
         min_entry_price=_float("MIN_ENTRY_PRICE", 0.10),
+        live_trading=_bool("LIVE_TRADING", False),
+        kalshi_api_key_id=_str("KALSHI_API_KEY_ID", ""),
+        kalshi_private_key_path=_str("KALSHI_PRIVATE_KEY_PATH", "kalshi-key.txt"),
+        live_trade_size_usd=_float("LIVE_TRADE_SIZE", 5.0),
+        max_live_position_usd=_float("MAX_LIVE_POSITION", 50.0),
+        daily_loss_limit=_float("DAILY_LOSS_LIMIT", 20.0),
+        max_price_feed_staleness_sec=_int("MAX_PRICE_FEED_STALENESS_SEC", 60),
     )
 
 

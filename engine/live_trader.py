@@ -8,12 +8,13 @@ from __future__ import annotations
 
 import base64
 import datetime
+import json
 import logging
 import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Tuple
 
 import requests
 from cryptography.hazmat.backends import default_backend
@@ -38,6 +39,108 @@ class LivePosition:
     opened_at: float = field(default_factory=time.time)
 
 
+class DailyRiskTracker:
+    """Tracks realized P&L per UTC day and halts new entries on limit breach.
+
+    State is persisted to a JSON file so watchdog restarts don't reset the
+    counter mid-day.  On startup the file is loaded; if the date doesn't
+    match today the counter resets automatically.
+
+    Usage:
+        ok, reason = tracker.can_trade()
+        if not ok:
+            log.warning("Halted: %s", reason)
+            return
+        # ... place order ...
+        tracker.record_pnl(pnl)   # call after settlement is known
+    """
+
+    def __init__(self, daily_loss_limit: float, state_file: Path) -> None:
+        self.daily_loss_limit = daily_loss_limit
+        self.state_file = state_file
+        self._date: str = ""
+        self._realized_pnl: float = 0.0
+        self._load()
+
+    # ── persistence ───────────────────────────────────────────────────────────
+
+    @staticmethod
+    def _today_utc() -> str:
+        return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+
+    def _load(self) -> None:
+        today = self._today_utc()
+        if self.state_file.exists():
+            try:
+                data = json.loads(self.state_file.read_text(encoding="utf-8"))
+                if data.get("date") == today:
+                    self._date = today
+                    self._realized_pnl = float(data["realized_pnl"])
+                    log.info(
+                        "DailyRiskTracker: loaded state  date=%s  pnl=$%+.2f  limit=-$%.2f",
+                        self._date, self._realized_pnl, self.daily_loss_limit,
+                    )
+                    return
+            except (OSError, json.JSONDecodeError, KeyError, ValueError) as exc:
+                log.warning("DailyRiskTracker: could not load state file: %s", exc)
+        self._date = today
+        self._realized_pnl = 0.0
+
+    def _save(self) -> None:
+        try:
+            self.state_file.parent.mkdir(parents=True, exist_ok=True)
+            self.state_file.write_text(
+                json.dumps({"date": self._date, "realized_pnl": self._realized_pnl}),
+                encoding="utf-8",
+            )
+        except OSError as exc:
+            log.warning("DailyRiskTracker: could not save state: %s", exc)
+
+    def _check_rollover(self) -> None:
+        today = self._today_utc()
+        if self._date != today:
+            log.info(
+                "DailyRiskTracker: UTC day rollover — resetting P&L (was $%+.2f)",
+                self._realized_pnl,
+            )
+            self._date = today
+            self._realized_pnl = 0.0
+            self._save()
+
+    # ── public API ────────────────────────────────────────────────────────────
+
+    def can_trade(self) -> Tuple[bool, str]:
+        """Return (True, 'ok') or (False, reason) if the daily limit is hit."""
+        self._check_rollover()
+        if self._realized_pnl <= -self.daily_loss_limit:
+            return False, (
+                f"daily loss limit hit "
+                f"(${self._realized_pnl:+.2f} / -${self.daily_loss_limit:.2f})"
+            )
+        return True, "ok"
+
+    def record_pnl(self, pnl: float) -> None:
+        """Record settled trade P&L.  Call after each Kalshi settlement."""
+        self._check_rollover()
+        self._realized_pnl += pnl
+        self._save()
+        log.info(
+            "DailyRiskTracker: recorded $%+.2f  daily_total=$%+.2f  limit=-$%.2f",
+            pnl, self._realized_pnl, self.daily_loss_limit,
+        )
+
+    @property
+    def status(self) -> str:
+        self._check_rollover()
+        remaining = self.daily_loss_limit + self._realized_pnl
+        return (
+            f"date={self._date}  "
+            f"daily_pnl=${self._realized_pnl:+.2f}  "
+            f"limit=-${self.daily_loss_limit:.2f}  "
+            f"remaining=${remaining:.2f}"
+        )
+
+
 class LiveTrader:
     """
     Places real limit orders on Kalshi for YES side of bracket markets.
@@ -50,6 +153,8 @@ class LiveTrader:
         private_key_path: str,
         trade_size_usd: float = 5.0,
         max_position_usd: float = 50.0,
+        daily_loss_limit: float = 20.0,
+        risk_state_file: Optional[Path] = None,
     ):
         self.api_key_id = api_key_id
         self.trade_size_usd = trade_size_usd
@@ -66,6 +171,9 @@ class LiveTrader:
                 f.read(), password=None, backend=default_backend()
             )
         log.info("LiveTrader: loaded private key from %s", path)
+
+        state_file = risk_state_file or Path(__file__).resolve().parent.parent / "data" / "risk_state.json"
+        self.risk = DailyRiskTracker(daily_loss_limit, state_file)
 
     def _sign(self, text: str) -> str:
         message = text.encode("utf-8")
@@ -133,6 +241,11 @@ class LiveTrader:
 
     def handle(self, signal: Signal) -> None:
         """Receives a signal and places a real order."""
+        ok, reason = self.risk.can_trade()
+        if not ok:
+            log.warning("LIVE_ORDER halted: %s", reason)
+            return
+
         deployed = sum(p.trade_size_usd for p in self.positions)
         if deployed + self.trade_size_usd > self.max_position_usd:
             log.debug("LIVE_ORDER skipped: max position reached ($%.2f deployed)", deployed)
