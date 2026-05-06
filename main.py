@@ -128,6 +128,8 @@ async def amain(args: argparse.Namespace) -> None:
         asyncio.create_task(signal_loop(engine, simulator, binance, live_trader), name="signals"),
         asyncio.create_task(status_loop(binance, kalshi, simulator), name="status"),
     ]
+    if live_trader is not None:
+        tasks.append(asyncio.create_task(live_trader.poll_settlements(), name="settlements"))
     if not args.no_ui:
         dashboard = Dashboard(binance, kalshi, simulator, engine, args.threshold, args.window, SETTINGS.starting_balance)
         tasks.append(asyncio.create_task(run_dashboard(dashboard), name="dashboard"))

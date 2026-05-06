@@ -6,6 +6,7 @@ Drop this file into engine/live_trader.py
 """
 from __future__ import annotations
 
+import asyncio
 import base64
 import datetime
 import json
@@ -14,7 +15,7 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Optional, Set, Tuple
 
 import requests
 from cryptography.hazmat.backends import default_backend
@@ -174,6 +175,7 @@ class LiveTrader:
 
         state_file = risk_state_file or Path(__file__).resolve().parent.parent / "data" / "risk_state.json"
         self.risk = DailyRiskTracker(daily_loss_limit, state_file)
+        self._seen_settlements_file = state_file.parent / "seen_settlements.json"
 
     def _sign(self, text: str) -> str:
         message = text.encode("utf-8")
@@ -273,6 +275,101 @@ class LiveTrader:
                 price_cents=price_cents,
                 trade_size_usd=self.trade_size_usd,
             ))
+
+    # ── settlement polling ────────────────────────────────────────────────────
+
+    def _load_seen_settlements(self) -> Set[str]:
+        if not self._seen_settlements_file.exists():
+            return set()
+        try:
+            data = json.loads(self._seen_settlements_file.read_text(encoding="utf-8"))
+            if data.get("date") == DailyRiskTracker._today_utc():
+                return set(data.get("tickers", []))
+        except (OSError, json.JSONDecodeError, KeyError):
+            pass
+        return set()
+
+    def _save_seen_settlements(self, seen: Set[str]) -> None:
+        try:
+            self._seen_settlements_file.parent.mkdir(parents=True, exist_ok=True)
+            self._seen_settlements_file.write_text(
+                json.dumps({"date": DailyRiskTracker._today_utc(), "tickers": sorted(seen)}),
+                encoding="utf-8",
+            )
+        except OSError as exc:
+            log.warning("Could not save seen_settlements: %s", exc)
+
+    def _check_settlements(self) -> None:
+        """Fetch today's settlements from Kalshi and record new ones in the risk tracker.
+
+        Runs synchronously in a thread pool so it doesn't block the event loop.
+        Each ticker settles exactly once; we use ticker as the deduplication key,
+        reset daily (matches DailyRiskTracker's UTC-day window).
+        """
+        if not self.positions:
+            return
+
+        open_tickers: dict[str, LivePosition] = {p.ticker: p for p in self.positions}
+        seen = self._load_seen_settlements()
+
+        today_midnight = datetime.datetime.now(datetime.timezone.utc).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
+        min_ts = int(today_midnight.timestamp())
+
+        path_base = "/trade-api/v2/portfolio/settlements"
+        cursor = ""
+        newly_settled: Set[str] = set()
+
+        while True:
+            qs = f"min_ts={min_ts}&limit=100"
+            if cursor:
+                qs += f"&cursor={cursor}"
+            path = f"{path_base}?{qs}"
+
+            try:
+                data = self._get(path)
+            except Exception as exc:
+                log.warning("poll_settlements: API call failed — %s", exc)
+                break
+
+            for s in data.get("settlements", []):
+                ticker = s.get("ticker", "")
+                if ticker not in open_tickers or ticker in seen:
+                    continue
+
+                result = (s.get("market_result") or "").lower()
+                revenue_cents = int(s.get("revenue") or 0)
+                yes_cost = float(s.get("yes_total_cost_dollars") or 0)
+                fee_cost = float(s.get("fee_cost") or 0)
+                pnl = revenue_cents / 100.0 - yes_cost - fee_cost
+
+                pos = open_tickers[ticker]
+                settle_c = 100 if result == "yes" else 0
+                log.info(
+                    "SETTLEMENT  %s  result=%s  entry=%dc  settle=%dc  contracts=%d  pnl=$%+.2f",
+                    ticker, result.upper(), pos.price_cents, settle_c, pos.count, pnl,
+                )
+
+                self.risk.record_pnl(pnl)
+                newly_settled.add(ticker)
+
+            cursor = data.get("cursor", "")
+            if not cursor or not data.get("settlements"):
+                break
+
+        if newly_settled:
+            self.positions = [p for p in self.positions if p.ticker not in newly_settled]
+            self._save_seen_settlements(seen | newly_settled)
+
+    async def poll_settlements(self) -> None:
+        """Async task: checks Kalshi for settled positions every 30 seconds."""
+        while True:
+            await asyncio.sleep(30.0)
+            try:
+                await asyncio.to_thread(self._check_settlements)
+            except Exception as exc:
+                log.warning("poll_settlements: unexpected error — %s", exc)
 
     def get_balance_display(self) -> str:
         try:
