@@ -311,6 +311,19 @@ class LiveTrader:
             return
 
         open_tickers: dict[str, LivePosition] = {p.ticker: p for p in self.positions}
+
+        # Detect first poll of this UTC day (file absent or from a previous day).
+        sf = self._seen_settlements_file
+        is_first_poll = not sf.exists()
+        if not is_first_poll:
+            try:
+                is_first_poll = (
+                    json.loads(sf.read_text(encoding="utf-8")).get("date")
+                    != DailyRiskTracker._today_utc()
+                )
+            except (OSError, json.JSONDecodeError):
+                is_first_poll = True
+
         seen = self._load_seen_settlements()
 
         today_midnight = datetime.datetime.now(datetime.timezone.utc).replace(
@@ -337,6 +350,10 @@ class LiveTrader:
             for s in data.get("settlements", []):
                 ticker = s.get("ticker", "")
                 if ticker not in open_tickers or ticker in seen:
+                    continue
+
+                if is_first_poll:
+                    newly_settled.add(ticker)
                     continue
 
                 result = (s.get("market_result") or "").lower()
@@ -374,6 +391,11 @@ class LiveTrader:
                 break
 
         if newly_settled:
+            if is_first_poll:
+                log.info(
+                    "First settlement poll of %s — marking %d pre-existing settlement(s) as seen, skipping P&L recording",
+                    DailyRiskTracker._today_utc(), len(newly_settled),
+                )
             self.positions = [p for p in self.positions if p.ticker not in newly_settled]
             self._save_seen_settlements(seen | newly_settled)
 
