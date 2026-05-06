@@ -77,7 +77,7 @@ def _midpoint(bid: Optional[float], ask: Optional[float]) -> Optional[float]:
     return bid if bid is not None else ask
 
 
-BRACKET_WIDTH = 250.0
+BRACKET_WIDTH = 250.0  # fallback only — live markets always return cap_strike
 
 
 def _build_market(raw: dict) -> Optional[KalshiMarket]:
@@ -109,6 +109,18 @@ def _build_market(raw: dict) -> Optional[KalshiMarket]:
     if strike is None:
         return None
 
+    # Use cap_strike from the API (the inclusive upper bound); add 0.01 to make
+    # the ceiling exclusive so the simulator check `floor <= price < ceiling` is correct.
+    # cap_strike varies by series: $100 brackets → 99.99, $250 → 249.99, $500 → 499.99.
+    cap = raw.get("cap_strike")
+    if cap is not None:
+        try:
+            ceiling = float(cap) + 0.01
+        except (TypeError, ValueError):
+            ceiling = strike + BRACKET_WIDTH
+    else:
+        ceiling = strike + BRACKET_WIDTH
+
     yes_bid = _parse_dollars(raw.get("yes_bid_dollars"))
     yes_ask = _parse_dollars(raw.get("yes_ask_dollars"))
 
@@ -117,7 +129,7 @@ def _build_market(raw: dict) -> Optional[KalshiMarket]:
         title=raw.get("title") or ticker,
         side=side,
         strike=strike,
-        ceiling=strike + BRACKET_WIDTH,
+        ceiling=ceiling,
         yes_bid=yes_bid,
         yes_ask=yes_ask,
         midpoint=_midpoint(yes_bid, yes_ask),
@@ -136,8 +148,8 @@ class KalshiMarket:
     ticker: str
     title: str
     side: str               # "BRACKET" (only type we process now)
-    strike: float           # lower bound of the $250 range
-    ceiling: float          # upper bound = strike + 250
+    strike: float           # lower bound (floor_strike from API)
+    ceiling: float          # exclusive upper bound (cap_strike + 0.01 from API, or strike + BRACKET_WIDTH fallback)
     yes_bid: Optional[float]
     yes_ask: Optional[float]
     midpoint: Optional[float]
