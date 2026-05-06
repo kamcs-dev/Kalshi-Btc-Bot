@@ -26,7 +26,7 @@ from engine.arbitrage import Signal
 
 log = logging.getLogger(__name__)
 
-KALSHI_BASE_URL = "https://trading-api.kalshi.com"
+KALSHI_BASE_URL = "https://api.elections.kalshi.com"
 
 
 @dataclass
