@@ -176,6 +176,7 @@ class LiveTrader:
         state_file = risk_state_file or Path(__file__).resolve().parent.parent / "data" / "risk_state.json"
         self.risk = DailyRiskTracker(daily_loss_limit, state_file)
         self._seen_settlements_file = state_file.parent / "seen_settlements.json"
+        self._fee_audit_done = False
 
     def _sign(self, text: str) -> str:
         message = text.encode("utf-8")
@@ -346,6 +347,20 @@ class LiveTrader:
 
                 pos = open_tickers[ticker]
                 settle_c = 100 if result == "yes" else 0
+
+                if not self._fee_audit_done:
+                    avg_fill = pos.price_cents
+                    count = pos.count
+                    log.info(
+                        "FEE_AUDIT %s revenue=%dc yes_total_cost=$%.4f fee_cost=$%.4f "
+                        "contracts=%d avg_fill_cents=%d raw_cost_check=$%.4f "
+                        "→ if yes_total_cost ≈ raw_cost_check, fees are separate (formula correct); "
+                        "if yes_total_cost > raw_cost_check by ~fee_cost, drop the fee subtraction",
+                        ticker, revenue_cents, yes_cost, fee_cost,
+                        count, avg_fill, count * avg_fill / 100,
+                    )
+                    self._fee_audit_done = True
+
                 log.info(
                     "SETTLEMENT  %s  result=%s  entry=%dc  settle=%dc  contracts=%d  pnl=$%+.2f",
                     ticker, result.upper(), pos.price_cents, settle_c, pos.count, pnl,
