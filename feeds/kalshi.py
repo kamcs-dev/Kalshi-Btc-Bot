@@ -91,7 +91,7 @@ def _build_market(raw: dict) -> Optional[KalshiMarket]:
     if side != "BRACKET":
         return None
 
-    # floor_strike is the lower bound of the $250 range.
+    # floor_strike is the lower bound of the bracket (width varies: $100/$250/$500 by series).
     floor = raw.get("floor_strike")
     strike: Optional[float] = None
     if floor is not None:
@@ -233,7 +233,7 @@ class KalshiFeed:
           - spread <= MAX_TRADEABLE_SPREAD (10pp)
           - seconds_to_expiry <= max_hours_to_expiry * 3600
             (excludes 24-hour daily contracts whose sigma is too wide
-            for $250 brackets to carry meaningful implied probability)
+            for wide/daily brackets to carry meaningful implied probability)
 
         active_markets is kept unfiltered so the dashboard can still
         display all brackets near the current price.

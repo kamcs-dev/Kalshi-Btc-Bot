@@ -1,7 +1,9 @@
 """Range-bracket implied probability engine for Kalshi KXBTC markets.
 
-Each KXBTC market is a $250-wide price bracket: YES resolves if BTC closes
-within [floor, ceiling). Implied probability is modeled as a normal distribution
+Each KXBTC market is a variable-width price bracket: YES resolves if BTC closes
+within [floor, ceiling). Width varies by series ($100 hourly, $250 EOD, $500 daily).
+Ceiling is sourced from cap_strike in the API response. Implied probability is modeled
+as a normal distribution
 centered on current BTC spot price with volatility that scales by sqrt(time):
 
     sigma = hourly_vol * btc_price * sqrt(hours_to_close)
