@@ -57,6 +57,8 @@ CSV_FIELDS = [
     "simulated_pnl",
     "signal_strength",
     "btc_price",
+    "vol_15m_pct",
+    "shadow_no_pnl",
 ]
 
 
@@ -301,6 +303,26 @@ class Simulator:
         self.pending = remaining
         return resolved
 
+    def _shadow_no_pnl(self, trade: Trade) -> float:
+        """Hypothetical P&L if we had bought NO at (1 - simulated_entry).
+
+        NO wins when the bracket does NOT resolve YES — the inverse of the
+        existing outcome. Same fee logic as the live YES path; no order is
+        placed and this value is observational only.
+        """
+        trade_size = trade.contracts * trade.simulated_entry  # inverse of contracts = size/entry
+        no_entry   = max(0.01, min(0.99, 1.0 - trade.simulated_entry))
+        no_contracts = trade_size / no_entry
+        raw_fees = no_contracts * KALSHI_FEE_PER_CONTRACT
+        fee_cap  = trade_size * KALSHI_FEE_PER_CONTRACT
+        no_fees  = min(raw_fees, fee_cap)
+        no_wins  = not trade.resolved  # NO wins when YES did not resolve
+        if no_wins:
+            gross = trade_size * (1.0 / no_entry - 1.0)
+        else:
+            gross = -trade_size
+        return gross - no_fees
+
     def _append_row(self, trade: Trade) -> None:
         sig = trade.signal
         row = {
@@ -322,6 +344,8 @@ class Simulator:
             "simulated_pnl":      f"{trade.simulated_pnl:.4f}",
             "signal_strength":    f"{sig.signal_strength:.4f}",
             "btc_price":          f"{sig.btc_price:.2f}",
+            "vol_15m_pct":        f"{sig.vol_15m_pct:.6f}" if sig.vol_15m_pct is not None else "",
+            "shadow_no_pnl":      f"{self._shadow_no_pnl(trade):.4f}",
         }
         try:
             with self.log_file.open("a", newline="") as f:

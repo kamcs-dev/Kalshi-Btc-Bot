@@ -99,6 +99,7 @@ class Signal:
     expiry_time: Optional[float] = None
     yes_bid: Optional[float] = None   # raw Kalshi bid (for spread check)
     yes_ask: Optional[float] = None   # fill price (simulator buys at ask)
+    vol_15m_pct: Optional[float] = None  # realized 1-min return std over last 15 min (%)
 
     def to_row(self) -> dict:
         return asdict(self)
@@ -322,4 +323,5 @@ class ArbitrageEngine:
             expiry_time=expiry_ts,
             yes_bid=market.yes_bid,
             yes_ask=market.yes_ask,
+            vol_15m_pct=self.binance.vol_15m_pct(),
         )

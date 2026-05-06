@@ -11,6 +11,8 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
+import statistics
 import time
 from collections import deque
 from dataclasses import dataclass
@@ -47,6 +49,8 @@ class BinancePriceFeed:
         self._consecutive_failures = 0
         self.window = momentum_window_seconds
         self._trades: Deque[Trade] = deque()
+        self._min_prices: Deque[Trade] = deque(maxlen=17)  # one snapshot/min; 16 snaps = 15 returns
+        self._last_min_snapshot: float = 0.0
         self._lock = asyncio.Lock()
         self._connected = False
         self._last_msg_at: Optional[float] = 0.0
@@ -166,15 +170,36 @@ class BinancePriceFeed:
             await asyncio.sleep(backoff)
             backoff = min(backoff * 2, 30.0)
 
+    def vol_15m_pct(self) -> Optional[float]:
+        """Std dev of 1-min log returns over the last ~15 min, as a percentage.
+
+        Returns None if fewer than 2 minute-snapshots have been collected.
+        """
+        snaps = list(self._min_prices)
+        if len(snaps) < 2:
+            return None
+        returns = [
+            math.log(snaps[i + 1].price / snaps[i].price)
+            for i in range(len(snaps) - 1)
+            if snaps[i].price > 0 and snaps[i + 1].price > 0
+        ]
+        if len(returns) < 2:
+            return None
+        return statistics.stdev(returns) * 100
+
     async def _handle(self, raw: str) -> None:
         price_ts = self._parse_message(raw)
         if price_ts is None:
             return
         price, ts_s = price_ts
         async with self._lock:
+            now_t = time.time()
             self._trades.append(Trade(price=price, timestamp=ts_s))
-            self._prune(time.time())
-            self._last_msg_at = time.time()
+            self._prune(now_t)
+            self._last_msg_at = now_t
+            if now_t - self._last_min_snapshot >= 60.0:
+                self._min_prices.append(Trade(price=price, timestamp=now_t))
+                self._last_min_snapshot = now_t
 
     def _parse_message(self, raw: str) -> Optional[Tuple[float, float]]:
         """Parse a price update from whichever feed is active.
