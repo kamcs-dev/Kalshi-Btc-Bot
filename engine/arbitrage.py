@@ -30,8 +30,8 @@ from feeds.kalshi import KalshiMarket, KalshiFeed
 
 log = logging.getLogger(__name__)
 
+# Retained for offline analysis / backtesting only — not used in the live evaluation path.
 HOURLY_VOL = 0.01    # 1% per hour default (~93% annualised for BTC)
-MIN_HOURS  = 1 / 12  # 5-minute floor so sigma never collapses to zero
 
 SKIPPED_FIELDS = [
     "timestamp", "ticker", "floor", "ceiling",
@@ -51,8 +51,7 @@ def bracket_implied_prob(
         return None
 
     raw_hours = secs / 3600.0
-    hours     = max(MIN_HOURS, raw_hours)
-    sigma     = hourly_vol * btc_price * (hours ** 0.5)
+    sigma     = hourly_vol * btc_price * (raw_hours ** 0.5)
 
     lo    = (market.strike  - btc_price) / sigma
     hi    = (market.ceiling - btc_price) / sigma
@@ -62,22 +61,20 @@ def bracket_implied_prob(
 
     log.debug(
         "IMPLIED  %s  btc=%.2f  floor=%.0f  ceil=%.0f"
-        "  secs=%.0f  raw_h=%.4f  clamped_h=%.4f  sigma=%.2f"
-        "  lo=%.4f  hi=%.4f  cdf_lo=%.6f  cdf_hi=%.6f  prob=%.6f%s",
+        "  secs=%.0f  raw_h=%.4f  sigma=%.2f"
+        "  lo=%.4f  hi=%.4f  cdf_lo=%.6f  cdf_hi=%.6f  prob=%.6f",
         market.ticker,
         btc_price,
         market.strike,
         market.ceiling,
         secs,
         raw_hours,
-        hours,
         sigma,
         lo,
         hi,
         cdf_lo,
         cdf_hi,
         prob,
-        "  [FLOOR_HIT]" if raw_hours < MIN_HOURS else "",
     )
 
     return prob
@@ -208,39 +205,45 @@ class ArbitrageEngine:
         ]
         markets.sort(key=lambda m: abs((m.strike + m.ceiling) / 2.0 - price))
         now = time.time()
+        vol_15m = self.binance.vol_15m_pct()
+        dynamic_hourly_vol = (vol_15m / 100.0) * (60.0 ** 0.5) if (vol_15m is not None and vol_15m > 0) else None
         out = []
         for m in markets[:n]:
             secs = m.seconds_to_expiry
             tte_min = secs / 60.0 if secs is not None else None
-            implied = bracket_implied_prob(m, price, self.hourly_vol)
-            mid = m.midpoint
-            if self.max_minutes_to_expiry is not None and (tte_min is None or tte_min > self.max_minutes_to_expiry):
-                reason = f"TTE_TOO_HIGH ({tte_min:.0f}m > max {self.max_minutes_to_expiry:.0f}m)" if tte_min is not None else "NO_EXPIRY"
-            elif implied is None:
-                reason = "NO_EXPIRY"
-            elif implied < self.min_odds_for_entry:
-                reason = f"IMPL_TOO_LOW ({implied:.1%} < min {self.min_odds_for_entry:.1%})"
-            elif mid is None:
-                reason = "NO_MIDPOINT"
+            if dynamic_hourly_vol is None:
+                implied = None
+                reason = "NO_REALIZED_VOL"
             else:
-                div = implied - mid
-                if div < self.threshold:
-                    reason = f"DIV_TOO_LOW ({div:+.1%} < threshold {self.threshold:.1%})"
-                elif m.yes_ask is not None and m.yes_ask < self.min_entry_price:
-                    reason = f"ASK_TOO_LOW ({m.yes_ask:.1%} < min {self.min_entry_price:.1%})"
-                elif m.yes_ask is not None and m.yes_ask > self.max_entry_price:
-                    reason = f"ASK_TOO_HIGH ({m.yes_ask:.1%} > max {self.max_entry_price:.1%})"
-                elif now < self._blocked_until.get(m.ticker, 0.0):
-                    reason = "DEBOUNCE"
+                implied = bracket_implied_prob(m, price, dynamic_hourly_vol)
+                mid = m.midpoint
+                if self.max_minutes_to_expiry is not None and (tte_min is None or tte_min > self.max_minutes_to_expiry):
+                    reason = f"TTE_TOO_HIGH ({tte_min:.0f}m > max {self.max_minutes_to_expiry:.0f}m)" if tte_min is not None else "NO_EXPIRY"
+                elif implied is None:
+                    reason = "NO_EXPIRY"
+                elif implied < self.min_odds_for_entry:
+                    reason = f"IMPL_TOO_LOW ({implied:.1%} < min {self.min_odds_for_entry:.1%})"
+                elif mid is None:
+                    reason = "NO_MIDPOINT"
                 else:
-                    reason = "SIGNAL"
+                    div = implied - mid
+                    if div < self.threshold:
+                        reason = f"DIV_TOO_LOW ({div:+.1%} < threshold {self.threshold:.1%})"
+                    elif m.yes_ask is not None and m.yes_ask < self.min_entry_price:
+                        reason = f"ASK_TOO_LOW ({m.yes_ask:.1%} < min {self.min_entry_price:.1%})"
+                    elif m.yes_ask is not None and m.yes_ask > self.max_entry_price:
+                        reason = f"ASK_TOO_HIGH ({m.yes_ask:.1%} > max {self.max_entry_price:.1%})"
+                    elif now < self._blocked_until.get(m.ticker, 0.0):
+                        reason = "DEBOUNCE"
+                    else:
+                        reason = "SIGNAL"
             out.append({
                 "ticker": m.ticker,
                 "floor": m.strike,
                 "ceiling": m.ceiling,
-                "market_odds": mid,
+                "market_odds": m.midpoint,
                 "implied": implied,
-                "divergence": (implied - mid) if implied is not None and mid is not None else None,
+                "divergence": (implied - m.midpoint) if implied is not None and m.midpoint is not None else None,
                 "filter_reason": reason,
             })
         return out
@@ -255,7 +258,13 @@ class ArbitrageEngine:
         if market.midpoint is None:
             return None
 
-        implied = bracket_implied_prob(market, price, self.hourly_vol)
+        vol_15m = self.binance.vol_15m_pct()
+        if vol_15m is None or vol_15m <= 0:
+            log.debug("SKIP %s no_realized_vol", market.ticker)
+            return None
+        dynamic_hourly_vol = (vol_15m / 100.0) * (60.0 ** 0.5)
+
+        implied = bracket_implied_prob(market, price, dynamic_hourly_vol)
         if implied is None or implied < self.min_odds_for_entry - 0.001:
             log.debug(
                 "SKIP  %s  implied=%.1f%%  min_odds=%.1f%%  [IMPL_TOO_LOW]",
@@ -304,9 +313,11 @@ class ArbitrageEngine:
         strength = min(1.0, divergence / max(self.threshold, 1e-9))
         log.info(
             "SIGNAL  %s  $%.0f-$%.0f  btc=%.2f  "
-            "kalshi=%.1f%%  implied=%.1f%%  div=%.1f%%",
+            "kalshi=%.1f%%  implied=%.1f%%  div=%.1f%%  "
+            "rvol_15m=%.3f%%  hourly_vol=%.4f",
             market.ticker, market.strike, market.ceiling, price,
             market.midpoint * 100, implied * 100, divergence * 100,
+            vol_15m, dynamic_hourly_vol,
         )
         return Signal(
             timestamp=now,
@@ -323,5 +334,5 @@ class ArbitrageEngine:
             expiry_time=expiry_ts,
             yes_bid=market.yes_bid,
             yes_ask=market.yes_ask,
-            vol_15m_pct=self.binance.vol_15m_pct(),
+            vol_15m_pct=vol_15m,
         )
