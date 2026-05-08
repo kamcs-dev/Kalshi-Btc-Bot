@@ -51,6 +51,7 @@ BOUNDARY_DISTANCE        = 50.0   # dollars from bracket edge (legacy mode only)
 BOUNDARY_FLIP_P          = 0.20   # probability of outcome flip (legacy mode only)
 MAX_PENDING              = 10     # maximum open paper trades at any time
 VOID_AFTER_SECONDS       = 3600.0 # void a trade if Kalshi hasn't settled within 1 hour
+SETTLED_STATUSES         = ("settled", "finalized", "determined")
 
 # Read at module load time — dotenv is already loaded by config.py before simulator is imported.
 BOUNDARY_FLIP_ENABLED = os.getenv("BOUNDARY_FLIP_ENABLED", "false").strip().lower() in ("1", "true", "yes")
@@ -427,8 +428,8 @@ class Simulator:
                 continue
 
             status = (status_info.get("status") or "").lower()
-            if status != "settled":
-                log.debug(
+            if status not in SETTLED_STATUSES:
+                log.info(
                     "Awaiting Kalshi settlement for %s — status=%s  overdue=%.0fs",
                     pt.signal.market_id, status, time_overdue,
                 )
