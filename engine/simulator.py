@@ -102,6 +102,7 @@ class Trade:
     simulated_pnl: float
     kalshi_settlement_price: Optional[float] = None  # BRTI expiration_value from Kalshi
     bitstamp_settle_price: Optional[float] = None    # Bitstamp price at settlement moment
+    voided: bool = False                              # True if Kalshi never settled within 1 hour
 
 
 class Simulator:
@@ -400,6 +401,20 @@ class Simulator:
                 self.total_resolved += 1
                 self._last_entered.pop(pt.signal.market_id, None)
                 self._append_voided_row(pt)
+                void_trade = Trade(
+                    signal=pt.signal,
+                    simulated_entry=pt.entry,
+                    contracts=pt.contracts,
+                    resolved=False,
+                    boundary=False,
+                    resolved_btc_price=pt.latest_btc_price or 0.0,
+                    fees=0.0,
+                    simulated_pnl=0.0,
+                    kalshi_settlement_price=None,
+                    bitstamp_settle_price=pt.latest_btc_price,
+                    voided=True,
+                )
+                self.recent.append(void_trade)
                 settled_ids.add(id(pt))
                 continue
 
