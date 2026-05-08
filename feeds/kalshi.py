@@ -343,6 +343,33 @@ class KalshiFeed:
         except Exception as exc:
             log.exception("_refresh_markets crashed: %s", exc)
 
+    async def fetch_market_status(self, ticker: str) -> Optional[dict]:
+        """Return settlement info for one market from the public Kalshi API.
+
+        Returns a dict with keys {status, result, expiration_value} on success,
+        or None on any network/parse failure (caller should retry next cycle).
+        No auth required — this is a public read-only endpoint.
+        """
+        if self._session is None:
+            log.warning("fetch_market_status called before session is open for %s", ticker)
+            return None
+        try:
+            url = f"{self.base_url}/markets/{ticker}"
+            async with self._session.get(url) as resp:
+                if resp.status != 200:
+                    log.warning("fetch_market_status %s → HTTP %s", ticker, resp.status)
+                    return None
+                payload = await resp.json()
+            market = payload.get("market") or {}
+            return {
+                "status":            market.get("status"),
+                "result":            market.get("result"),
+                "expiration_value":  market.get("expiration_value"),
+            }
+        except Exception as exc:  # noqa: BLE001
+            log.warning("fetch_market_status %s error: %s", ticker, exc)
+            return None
+
     async def _refresh_prices(self) -> None:
         """Quote refresh: walk all pages per series, update bid/ask on known markets only."""
         now = time.time()
