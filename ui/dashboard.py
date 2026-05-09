@@ -39,6 +39,8 @@ class Dashboard:
         self.window_seconds = window_seconds
         self.starting_balance = starting_balance
         self.started_at = time.time()
+        self._last_btc_price = None
+        self._last_momentum = None
 
 
 class TraderApp(App):
@@ -133,8 +135,23 @@ class TraderApp(App):
         price = d.binance.current_price
         momentum_pct, _ = d.binance.momentum()
 
+        if price is not None:
+            d._last_btc_price = price
+        else:
+            price = d._last_btc_price
+
+        if momentum_pct is not None:
+            d._last_momentum = momentum_pct
+        else:
+            momentum_pct = d._last_momentum
+
         # ── header ────────────────────────────────────────────────────
-        price_str = f"${price:,.2f}" if price is not None else "--"
+        if d.binance.current_price is None and d._last_btc_price is not None:
+            price_str = f"[#e0af68]${price:,.2f}[/]"   # yellow = stale feed
+        elif price is not None:
+            price_str = f"${price:,.2f}"
+        else:
+            price_str = "--"
         mom_str   = f"{momentum_pct * 100:+.3f}%" if momentum_pct is not None else "--"
         if momentum_pct is None:
             arrow_m = "[#565f89]*[/]"
@@ -179,22 +196,27 @@ class TraderApp(App):
 
         # ── ATM bracket analysis ──────────────────────────────────────
         atm_tbl = self.query_one("#atm-table", DataTable)
-        atm_tbl.clear()
-        for dr in d.engine.nearest_brackets_debug(n=3):
-            atm_m  = Text("*", style="bold #e0af68") if (price is not None and dr["floor"] <= price < dr["ceiling"]) else " "
-            mkt_s  = f"{dr['market_odds'] * 100:.1f}%" if dr["market_odds"] is not None else "--"
-            impl_s = f"{dr['implied'] * 100:.1f}%"     if dr["implied"]      is not None else "--"
-            div_s  = f"{dr['divergence'] * 100:+.1f}%" if dr["divergence"]   is not None else "--"
-            reason = dr["filter_reason"]
-            r_sty  = "#9ece6a" if reason == "SIGNAL" else ("#e0af68" if reason.startswith("DIV") else "#f7768e")
-            atm_tbl.add_row(atm_m, f"${dr['floor']:,.0f}-${dr['ceiling']:,.0f}",
-                            mkt_s, impl_s, div_s, Text(reason, style=r_sty))
+        atm_rows = d.engine.nearest_brackets_debug(n=3)
+        if atm_rows:
+            atm_tbl.clear()
+            for dr in atm_rows:
+                atm_m  = Text("*", style="bold #e0af68") if (price is not None and dr["floor"] <= price < dr["ceiling"]) else " "
+                mkt_s  = f"{dr['market_odds'] * 100:.1f}%" if dr["market_odds"] is not None else "--"
+                impl_s = f"{dr['implied'] * 100:.1f}%"     if dr["implied"]      is not None else "--"
+                div_s  = f"{dr['divergence'] * 100:+.1f}%" if dr["divergence"]   is not None else "--"
+                reason = dr["filter_reason"]
+                r_sty  = "#9ece6a" if reason == "SIGNAL" else ("#e0af68" if reason.startswith("DIV") else "#f7768e")
+                atm_tbl.add_row(atm_m, f"${dr['floor']:,.0f}-${dr['ceiling']:,.0f}",
+                                mkt_s, impl_s, div_s, Text(reason, style=r_sty))
 
         # ── bracket markets ───────────────────────────────────────────
         mkts_tbl = self.query_one("#markets-table", DataTable)
-        mkts_tbl.clear()
 
-        btc_markets = [m for m in d.kalshi.display_markets if m.ticker.startswith("KXBTC")]
+        btc_markets = [
+            m for m in d.kalshi.display_markets
+            if m.ticker.startswith("KXBTC")
+            and (m.ceiling - m.strike) <= 100.05   # hourly = $100 wide; skip $250/$500 daily/weekly
+        ]
         btc_hdr = f"BTC ${price:,.0f}" if price is not None else "BTC --"
         seen_floors: set[float] = set()
         markets: list = []
@@ -205,7 +227,7 @@ class TraderApp(App):
 
         self.query_one("#markets-title", Static).update(
             f"  [bold #7dcfff]KALSHI BRACKET MARKETS[/]  "
-            f"[#565f89]({len(markets)} KXBTC  {btc_hdr}  peak-centered)[/]"
+            f"[#565f89]({len(markets)} hourly KXBTC  {btc_hdr}  peak-centered)[/]"
         )
 
         peak = max(
@@ -227,61 +249,63 @@ class TraderApp(App):
         else:
             display_markets = sorted_mkts[:Dashboard.MAX_MARKET_ROWS]
 
-        max_bid = max((m.yes_bid for m in display_markets if m.yes_bid is not None), default=1.0) or 1.0
+        if display_markets:
+            mkts_tbl.clear()
+            max_bid = max((m.yes_bid for m in display_markets if m.yes_bid is not None), default=1.0) or 1.0
 
-        if momentum_pct is not None and momentum_pct > 0.0005:
-            mom_dir = "up"
-        elif momentum_pct is not None and momentum_pct < -0.0005:
-            mom_dir = "down"
-        else:
-            mom_dir = "flat"
-
-        for m in display_markets:
-            implied = bracket_implied_prob(m, price) if price is not None else None
-            is_atm  = price is not None and m.strike <= price < m.ceiling
-            is_peak = peak is not None and m.ticker == peak.ticker
-
-            if m.midpoint is None or implied is None:
-                mkts_tbl.add_row("", "", "", "", "", "", "")
-                continue
-
-            div = implied - m.midpoint
-
-            if is_atm and is_peak:
-                marker = Text("●★", style="bold #e0af68")
-            elif is_atm:
-                marker = Text("● ", style="bold #e0af68")
-            elif is_peak:
-                marker = Text(" ★", style="bold #7dcfff")
+            if momentum_pct is not None and momentum_pct > 0.0005:
+                mom_dir = "up"
+            elif momentum_pct is not None and momentum_pct < -0.0005:
+                mom_dir = "down"
             else:
-                marker = Text("  ")
+                mom_dir = "flat"
 
-            above_price = price is not None and m.strike >= price
-            below_price = price is not None and m.ceiling <= price
-            if   mom_dir == "up"   and above_price:
-                dir_cell = Text("^", style="bold #9ece6a")
-            elif mom_dir == "down" and below_price:
-                dir_cell = Text("v", style="bold #f7768e")
-            elif mom_dir == "flat" and is_atm:
-                dir_cell = Text(">", style="#e0af68")
-            else:
-                dir_cell = Text(" ")
+            for m in display_markets:
+                implied = bracket_implied_prob(m, price) if price is not None else None
+                is_atm  = price is not None and m.strike <= price < m.ceiling
+                is_peak = peak is not None and m.ticker == peak.ticker
 
-            filled   = round(8 * (m.yes_bid or 0.0) / max_bid)
-            bar_cell = Text("█" * filled + "░" * (8 - filled),
-                            style="bold #7dcfff" if is_peak else "#7dcfff")
-            div_sty  = "#9ece6a" if div >= d.threshold else ("#e0af68" if div > 0 else "#565f89")
-            rng_sty  = "bold #e0af68" if is_atm else ("#7dcfff" if is_peak else "#c0caf5")
+                if m.midpoint is None or implied is None:
+                    mkts_tbl.add_row("", "", "", "", "", "", "")
+                    continue
 
-            mkts_tbl.add_row(
-                marker,
-                Text(f"${m.strike:,.0f}-${m.ceiling:,.0f}", style=rng_sty),
-                dir_cell,
-                bar_cell,
-                f"{m.midpoint * 100:.1f}%",
-                f"{implied * 100:.1f}%",
-                Text(f"{div * 100:+.1f}%", style=div_sty),
-            )
+                div = implied - m.midpoint
+
+                if is_atm and is_peak:
+                    marker = Text("●★", style="bold #e0af68")
+                elif is_atm:
+                    marker = Text("● ", style="bold #e0af68")
+                elif is_peak:
+                    marker = Text(" ★", style="bold #7dcfff")
+                else:
+                    marker = Text("  ")
+
+                above_price = price is not None and m.strike >= price
+                below_price = price is not None and m.ceiling <= price
+                if   mom_dir == "up"   and above_price:
+                    dir_cell = Text("^", style="bold #9ece6a")
+                elif mom_dir == "down" and below_price:
+                    dir_cell = Text("v", style="bold #f7768e")
+                elif mom_dir == "flat" and is_atm:
+                    dir_cell = Text(">", style="#e0af68")
+                else:
+                    dir_cell = Text(" ")
+
+                filled   = round(8 * (m.yes_bid or 0.0) / max_bid)
+                bar_cell = Text("█" * filled + "░" * (8 - filled),
+                                style="bold #7dcfff" if is_peak else "#7dcfff")
+                div_sty  = "#9ece6a" if div >= d.threshold else ("#e0af68" if div > 0 else "#565f89")
+                rng_sty  = "bold #e0af68" if is_atm else ("#7dcfff" if is_peak else "#c0caf5")
+
+                mkts_tbl.add_row(
+                    marker,
+                    Text(f"${m.strike:,.0f}-${m.ceiling:,.0f}", style=rng_sty),
+                    dir_cell,
+                    bar_cell,
+                    f"{m.midpoint * 100:.1f}%",
+                    f"{implied * 100:.1f}%",
+                    Text(f"{div * 100:+.1f}%", style=div_sty),
+                )
 
         # ── resolved trades ───────────────────────────────────────────
         pending_count = len(d.simulator.pending)

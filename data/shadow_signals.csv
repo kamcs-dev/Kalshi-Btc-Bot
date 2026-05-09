@@ -1,0 +1,2 @@
+timestamp,market_id,market_name,floor,ceiling,btc_price,market_odds,implied_prob,divergence,simulated_entry,momentum_pct,vol_15m_pct,minutes_to_expiry,bracket_position,live_filter_passed,filter_rejection_reasons,kalshi_result,kalshi_settlement_price,would_have_won,would_have_pnl
+1778356400.107,KXBTC-26MAY0916-B80950,"$80,900 to 80,999.99 [KXBTC]",80900.00,81000.00,80890.00,0.3050,0.3485,0.0435,0.3400,0.000210,0.012297,6.7,ABOVE,FALSE,DIVERGENCE_TOO_LOW|ABOVE,YES,80903.64,TRUE,9.3559

@@ -21,6 +21,7 @@ import aiohttp
 log = logging.getLogger(__name__)
 
 SERIES: Tuple[str, ...] = ("KXBTC", "KXETH")
+SLOW_REFRESH_INTERVAL = 30.0   # seconds between full multi-page price refreshes
 
 
 # ---------------------------------------------------------------------------
@@ -199,6 +200,7 @@ class KalshiFeed:
         self.markets: Dict[str, KalshiMarket] = {}
         self._session: Optional[aiohttp.ClientSession] = None
         self._last_refresh = 0.0
+        self._last_slow_refresh = 0.0
         self._last_error: Optional[str] = None
         self._connected = False
 
@@ -371,11 +373,19 @@ class KalshiFeed:
             return None
 
     async def _refresh_prices(self) -> None:
-        """Quote refresh: walk all pages per series, update bid/ask on known markets only."""
+        """Quote refresh: update bid/ask on known markets.
+
+        Fast path (every cycle): fetches page 1 per series — closest-expiry
+        contracts, which are the most actionable.
+        Slow path (every SLOW_REFRESH_INTERVAL seconds): fetches all 10 pages
+        so further-out contracts stay fresh too.
+        """
         now = time.time()
+        do_slow_pages = (now - self._last_slow_refresh) >= SLOW_REFRESH_INTERVAL
         for series in self.series:
             cursor = ""
-            for _ in range(10):
+            pages_to_fetch = 10 if do_slow_pages else 1
+            for _ in range(pages_to_fetch):
                 raws, cursor = await self._fetch_page(series, cursor)
                 for raw in raws:
                     ticker = raw.get("ticker")
@@ -392,3 +402,5 @@ class KalshiFeed:
                     m.last_updated = now
                 if not cursor:
                     break
+        if do_slow_pages:
+            self._last_slow_refresh = now

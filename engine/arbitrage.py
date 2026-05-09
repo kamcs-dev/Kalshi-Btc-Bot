@@ -208,7 +208,9 @@ class ArbitrageEngine:
             return []
         markets = [
             m for m in self.kalshi.active_markets
-            if m.ticker.startswith("KXBTC") and m.midpoint is not None
+            if m.ticker.startswith("KXBTC")
+            and m.midpoint is not None
+            and (m.ceiling - m.strike) <= 100.05  # hourly only — match dashboard filter
         ]
         markets.sort(key=lambda m: abs((m.strike + m.ceiling) / 2.0 - price))
         now = time.time()
@@ -242,6 +244,12 @@ class ArbitrageEngine:
                         reason = f"ASK_TOO_HIGH ({m.yes_ask:.1%} > max {self.max_entry_price:.1%})"
                     elif now < self._blocked_until.get(m.ticker, 0.0):
                         reason = "DEBOUNCE"
+                    elif vol_15m is not None and vol_15m >= HIGH_VOL_THRESHOLD:
+                        reason = f"HIGH_VOL ({vol_15m:.3f}% >= {HIGH_VOL_THRESHOLD:.3f}%)"
+                    elif SKIP_ABOVE_BRACKET and m.strike > price:
+                        reason = "ABOVE_BRACKET"
+                    elif m.yes_ask is not None and m.yes_ask < MIN_ASK_FOR_TRADE:
+                        reason = f"ASK_LT_25 ({m.yes_ask:.1%} < {MIN_ASK_FOR_TRADE:.1%})"
                     else:
                         reason = "SIGNAL"
             out.append({
