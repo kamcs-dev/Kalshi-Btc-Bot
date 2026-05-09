@@ -227,27 +227,33 @@ class TraderApp(App):
 
         self.query_one("#markets-title", Static).update(
             f"  [bold #7dcfff]KALSHI BRACKET MARKETS[/]  "
-            f"[#565f89]({len(markets)} hourly KXBTC  {btc_hdr}  peak-centered)[/]"
+            f"[#565f89]({len(markets)} hourly KXBTC  {btc_hdr}  btc-centered)[/]"
         )
 
-        peak = max(
-            (m for m in markets if m.yes_bid is not None),
-            key=lambda m: m.yes_bid,  # type: ignore[return-value]
-            default=None,
-        )
         sorted_mkts = sorted(markets, key=lambda m: m.strike, reverse=True)
 
-        if peak is not None:
-            try:
-                peak_idx = next(i for i, m in enumerate(sorted_mkts) if m.ticker == peak.ticker)
-            except StopIteration:
-                peak_idx = 0
-            start = max(0, peak_idx - 4)
+        # Center on BTC: find the bracket containing BTC (or nearest by edge distance).
+        if price is not None and sorted_mkts:
+            def dist(m):
+                if m.strike <= price < m.ceiling:
+                    return 0.0
+                if price < m.strike:
+                    return m.strike - price
+                return price - m.ceiling
+            atm_idx = min(range(len(sorted_mkts)), key=lambda i: dist(sorted_mkts[i]))
+            start = max(0, atm_idx - 4)
             end   = min(len(sorted_mkts), start + Dashboard.MAX_MARKET_ROWS)
             start = max(0, end - Dashboard.MAX_MARKET_ROWS)
             display_markets = sorted_mkts[start:end]
         else:
             display_markets = sorted_mkts[:Dashboard.MAX_MARKET_ROWS]
+
+        # Peak is informational only — highest bid among the displayed window.
+        peak = max(
+            (m for m in display_markets if m.yes_bid is not None),
+            key=lambda m: m.yes_bid,  # type: ignore[return-value]
+            default=None,
+        )
 
         if display_markets:
             mkts_tbl.clear()
