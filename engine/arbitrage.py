@@ -21,7 +21,7 @@ import logging
 import time
 from dataclasses import dataclass, asdict
 from pathlib import Path
-from typing import List, Optional
+from typing import Any, List, Optional
 
 from scipy.stats import norm
 
@@ -32,6 +32,11 @@ log = logging.getLogger(__name__)
 
 # Retained for offline analysis / backtesting only — not used in the live evaluation path.
 HOURLY_VOL = 0.01    # 1% per hour default (~93% annualised for BTC)
+
+HIGH_VOL_THRESHOLD    = 0.04   # vol_15m_pct at or above this = HIGH tercile, skip live
+SKIP_ABOVE_BRACKET    = True   # bracket entirely above btc_price = skip live
+MIN_ASK_FOR_TRADE     = 0.25   # minimum ask for live trades (supersedes min_entry_price=0.10)
+SHADOW_MIN_DIVERGENCE = 0.03   # shadow-log all evaluations at or above this divergence
 
 SKIPPED_FIELDS = [
     "timestamp", "ticker", "floor", "ceiling",
@@ -114,6 +119,7 @@ class ArbitrageEngine:
         min_entry_price: float = 0.10,
         hourly_vol: float = HOURLY_VOL,
         skipped_log: Optional[Path] = None,
+        shadow_logger: Optional[Any] = None,
     ):
         self.binance = binance
         self.kalshi = kalshi
@@ -124,6 +130,7 @@ class ArbitrageEngine:
         self.min_entry_price = min_entry_price
         self.hourly_vol = hourly_vol
         self.skipped_log = skipped_log
+        self.shadow_logger = shadow_logger
         # Maps ticker → unix timestamp until which the ticker is blocked.
         # Set to the contract's expiry_time when a signal fires, so the same
         # ticker cannot fire again until the contract expires.
@@ -275,6 +282,52 @@ class ArbitrageEngine:
             return None
 
         divergence = implied - market.midpoint
+
+        # Compute TTE and expiry now so shadow logger and live filter share them.
+        secs = market.seconds_to_expiry
+        minutes_to_expiry = secs / 60.0 if secs is not None else None
+        expiry_ts = market.expiration.timestamp() if market.expiration else None
+
+        # Shadow logging: capture all evaluations with divergence >= 3pp.
+        if self.shadow_logger is not None and divergence >= SHADOW_MIN_DIVERGENCE:
+            reasons: List[str] = []
+            if divergence < self.threshold:
+                reasons.append("DIVERGENCE_TOO_LOW")
+            if self.max_minutes_to_expiry is not None and (
+                minutes_to_expiry is None or minutes_to_expiry > self.max_minutes_to_expiry
+            ):
+                reasons.append("TTE_TOO_HIGH")
+            if now < self._blocked_until.get(market.ticker, 0.0):
+                reasons.append("DEBOUNCED")
+            ask = market.yes_ask
+            if ask is not None and ask < self.min_entry_price:
+                reasons.append("ASK_TOO_LOW")
+            if ask is not None and ask > self.max_entry_price:
+                reasons.append("ASK_TOO_HIGH")
+            if vol_15m >= HIGH_VOL_THRESHOLD:
+                reasons.append("HIGH_VOL")
+            if SKIP_ABOVE_BRACKET and market.strike > price:
+                reasons.append("ABOVE")
+            if ask is not None and ask < MIN_ASK_FOR_TRADE:
+                reasons.append("ASK_LT_25")
+            self.shadow_logger.record(
+                market_id=market.ticker,
+                market_name=market.display_name,
+                floor=market.strike,
+                ceiling=market.ceiling,
+                btc_price=price,
+                market_odds=market.midpoint,
+                implied_prob=implied,
+                divergence=divergence,
+                simulated_entry=market.yes_ask,
+                momentum_pct=momentum_pct,
+                vol_15m_pct=vol_15m,
+                minutes_to_expiry=minutes_to_expiry,
+                live_filter_passed=len(reasons) == 0,
+                rejection_reasons=reasons,
+                expiry_time=expiry_ts,
+            )
+
         if divergence < self.threshold:
             log.debug(
                 "SKIP  %s  div=%+.1f%%  threshold=%.1f%%  [DIV_TOO_LOW]",
@@ -286,9 +339,6 @@ class ArbitrageEngine:
             return None
 
         # Divergence threshold passed — skips beyond this point are recorded.
-        secs = market.seconds_to_expiry
-        minutes_to_expiry = secs / 60.0 if secs is not None else None
-
         if self.max_minutes_to_expiry is not None:
             if minutes_to_expiry is None or minutes_to_expiry > self.max_minutes_to_expiry:
                 self._log_skipped(market, now, implied, divergence, minutes_to_expiry, "TTE_TOO_HIGH")
@@ -305,7 +355,19 @@ class ArbitrageEngine:
             )
             return None
 
-        expiry_ts = market.expiration.timestamp() if market.expiration else None
+        # Three additional live filter cuts (added May 9).
+        if vol_15m >= HIGH_VOL_THRESHOLD:
+            self._log_skipped(market, now, implied, divergence, minutes_to_expiry, "HIGH_VOL")
+            return None
+
+        if SKIP_ABOVE_BRACKET and market.strike > price:
+            self._log_skipped(market, now, implied, divergence, minutes_to_expiry, "ABOVE_BRACKET")
+            return None
+
+        if market.yes_ask is not None and market.yes_ask < MIN_ASK_FOR_TRADE:
+            self._log_skipped(market, now, implied, divergence, minutes_to_expiry, "ASK_LT_25")
+            return None
+
         # Block this ticker until the contract expires so we never emit a second
         # signal for the same bracket within the same contract lifetime.
         self._blocked_until[market.ticker] = expiry_ts if expiry_ts else now + 86400.0

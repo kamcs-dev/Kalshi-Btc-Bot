@@ -11,6 +11,7 @@ from pathlib import Path
 
 from config import SETTINGS
 from engine.arbitrage import ArbitrageEngine
+from engine.shadow_logger import ShadowLogger
 from engine.simulator import Simulator
 from feeds.binance import BinancePriceFeed
 from feeds.kalshi import KalshiFeed
@@ -99,6 +100,8 @@ async def amain(args: argparse.Namespace) -> None:
         max_hours_to_expiry=SETTINGS.max_hours_to_expiry,
     )
     simulator = Simulator(SETTINGS.log_file, SETTINGS.simulated_trade_size_usd, SETTINGS.starting_balance, SETTINGS.max_entry_price)
+    shadow_logger = ShadowLogger(SETTINGS.log_file.parent / "shadow_signals.csv")
+    log.info("Shadow logger: enabled (broad scope, divergence>=3pp)")
 
     live_trader = None
     if SETTINGS.live_trading:
@@ -120,6 +123,7 @@ async def amain(args: argparse.Namespace) -> None:
         SETTINGS.max_minutes_to_expiry,
         SETTINGS.min_entry_price,
         skipped_log=SETTINGS.log_file.parent / "skipped.csv",
+        shadow_logger=shadow_logger,
     )
 
     tasks = [
@@ -128,6 +132,7 @@ async def amain(args: argparse.Namespace) -> None:
         asyncio.create_task(signal_loop(engine, simulator, binance, live_trader), name="signals"),
         asyncio.create_task(status_loop(binance, kalshi, simulator), name="status"),
         asyncio.create_task(simulator.poll_settlements(kalshi), name="sim_settlements"),
+        asyncio.create_task(shadow_logger.poll_shadow_settlements(kalshi), name="shadow_settlements"),
     ]
     if live_trader is not None:
         tasks.append(asyncio.create_task(live_trader.poll_settlements(), name="live_settlements"))

@@ -19,6 +19,8 @@ from pathlib import Path
 from typing import Optional
 from zoneinfo import ZoneInfo
 
+MIN_BUCKET_SIZE = 5   # buckets with fewer trades show a "too small" warning
+
 
 # ── ticker → expiry ───────────────────────────────────────────────────────────
 
@@ -60,18 +62,14 @@ def analyze(rows: list[dict]) -> dict:
     if total == 0:
         return {"total": 0, "empty": True}
 
-    wins    = sum(1 for r in rows if r["resolved"] == "YES")
-    losses  = total - wins
+    wins     = sum(1 for r in rows if r["resolved"] == "YES")
+    losses   = total - wins
     win_rate = wins / total
 
-    entries  = [float(r["simulated_entry"]) for r in rows]
-    avg_ask  = sum(entries) / total
-    # For a binary contract bought at price p:
-    #   profit on YES = (1 - p) * stake/p,  loss on NO = stake
-    #   net expected = win_rate*(1-p) - (1-win_rate)*p = win_rate - p
-    # Breakeven where expected = 0  →  win_rate = p  (entry price itself)
-    breakeven = avg_ask
-    edge      = win_rate - breakeven
+    entries    = [float(r["simulated_entry"]) for r in rows]
+    avg_ask    = sum(entries) / total
+    breakeven  = avg_ask
+    edge       = win_rate - breakeven
 
     pnls       = [float(r["simulated_pnl"]) for r in rows]
     fee_vals   = [float(r["fees"])          for r in rows]
@@ -85,7 +83,7 @@ def analyze(rows: list[dict]) -> dict:
     # ── by asset ──────────────────────────────────────────────────────────────
     asset_rows: dict[str, list[dict]] = defaultdict(list)
     for r in rows:
-        mid = r["market_id"]
+        mid   = r["market_id"]
         asset = "KXBTC" if mid.startswith("KXBTC") else ("KXETH" if mid.startswith("KXETH") else "OTHER")
         asset_rows[asset].append(r)
     by_asset = {
@@ -93,7 +91,7 @@ def analyze(rows: list[dict]) -> dict:
         for a, g in asset_rows.items()
     }
 
-    # ── by time-to-expiry bucket ──────────────────────────────────────────────
+    # ── by time-to-expiry bucket (calibrated-vol regime: ≤15m window) ─────────
     tte_wins:  dict[str, int] = defaultdict(int)
     tte_total: dict[str, int] = defaultdict(int)
     for r in rows:
@@ -104,36 +102,91 @@ def analyze(rows: list[dict]) -> dict:
             tte_min = (expiry.timestamp() - float(r["timestamp"])) / 60.0
             if tte_min < 0:
                 bucket = "unknown"
-            elif tte_min < 15:
-                bucket = "<15m"
-            elif tte_min < 30:
-                bucket = "15-30m"
-            elif tte_min < 60:
-                bucket = "30-60m"
+            elif tte_min < 3:
+                bucket = "0-3m"
+            elif tte_min < 7:
+                bucket = "3-7m"
+            elif tte_min < 12:
+                bucket = "7-12m"
             else:
-                bucket = "60+m"
+                bucket = "12-15m"
         tte_total[bucket] += 1
         if r["resolved"] == "YES":
             tte_wins[bucket] += 1
     by_tte = {b: {"total": tte_total[b], "wins": tte_wins[b]} for b in tte_total}
 
-    # ── by ask price bucket ───────────────────────────────────────────────────
+    # ── by ask price bucket (calibrated-vol regime: high-ask contracts) ────────
     ask_wins:  dict[str, int] = defaultdict(int)
     ask_total: dict[str, int] = defaultdict(int)
     for r in rows:
         ask = float(r["simulated_entry"])
-        if ask < 0.03:
-            bucket = "0-3%"
-        elif ask < 0.06:
-            bucket = "3-6%"
-        elif ask < 0.10:
-            bucket = "6-10%"
+        if ask < 0.25:
+            bucket = "10-25%"
+        elif ask < 0.40:
+            bucket = "25-40%"
+        elif ask < 0.55:
+            bucket = "40-55%"
+        elif ask < 0.70:
+            bucket = "55-70%"
         else:
-            bucket = "10%+"
+            bucket = "70%+"
         ask_total[bucket] += 1
         if r["resolved"] == "YES":
             ask_wins[bucket] += 1
     by_ask = {b: {"total": ask_total[b], "wins": ask_wins[b]} for b in ask_total}
+
+    # ── by bracket position relative to BTC at signal time ────────────────────
+    # BELOW:    ceiling <= btc_price  (bracket entirely below price)
+    # ABOVE:    floor > btc_price     (bracket entirely above price)
+    # STRADDLE: floor <= btc_price < ceiling  (BTC is inside the bracket)
+    pos_wins:  dict[str, int] = defaultdict(int)
+    pos_total: dict[str, int] = defaultdict(int)
+    for r in rows:
+        try:
+            btc     = float(r["btc_price"])
+            floor_v = float(r["floor"])
+            ceil_v  = float(r["ceiling"])
+        except (KeyError, ValueError, TypeError):
+            continue
+        if ceil_v <= btc:
+            bucket = "BELOW"
+        elif floor_v > btc:
+            bucket = "ABOVE"
+        else:
+            bucket = "STRADDLE"
+        pos_total[bucket] += 1
+        if r["resolved"] == "YES":
+            pos_wins[bucket] += 1
+    by_position = {b: {"total": pos_total[b], "wins": pos_wins[b]} for b in pos_total}
+
+    # ── by realized vol tercile ────────────────────────────────────────────────
+    vol_pairs: list[tuple[int, float]] = []
+    for i, r in enumerate(rows):
+        raw = r.get("vol_15m_pct", "")
+        if raw not in (None, ""):
+            try:
+                vol_pairs.append((i, float(raw)))
+            except ValueError:
+                pass
+    by_vol_tercile: dict[str, dict] = {}
+    if len(vol_pairs) >= 3:
+        sorted_vols = sorted(vol_pairs, key=lambda x: x[1])
+        n_v    = len(sorted_vols)
+        lo_cut = n_v // 3
+        hi_cut = 2 * n_v // 3
+        t_map: dict[int, str] = {}
+        for rank, (idx, _) in enumerate(sorted_vols):
+            t_map[idx] = "LOW" if rank < lo_cut else ("MID" if rank < hi_cut else "HIGH")
+        vt_wins:  dict[str, int] = defaultdict(int)
+        vt_total: dict[str, int] = defaultdict(int)
+        for i, r in enumerate(rows):
+            if i not in t_map:
+                continue
+            t = t_map[i]
+            vt_total[t] += 1
+            if r["resolved"] == "YES":
+                vt_wins[t] += 1
+        by_vol_tercile = {t: {"total": vt_total[t], "wins": vt_wins[t]} for t in vt_total}
 
     # ── boundary ──────────────────────────────────────────────────────────────
     boundary_rows = [r for r in rows if r["boundary"] == "YES"]
@@ -163,6 +216,8 @@ def analyze(rows: list[dict]) -> dict:
         "by_asset":       by_asset,
         "by_tte":         by_tte,
         "by_ask":         by_ask,
+        "by_position":    by_position,
+        "by_vol_tercile": by_vol_tercile,
         "b_total":        b_total,
         "b_wins":         b_wins,
         "by_hour":        by_hour,
@@ -183,6 +238,14 @@ def _usd(v: float) -> str:
 def _winrate(wins: int, total: int) -> str:
     if total == 0:
         return "--"
+    return f"{wins}/{total} ({wins/total*100:.1f}%)"
+
+def _gated_winrate(wins: int, total: int) -> str:
+    """Win rate with a guard: buckets smaller than MIN_BUCKET_SIZE get a warning."""
+    if total == 0:
+        return "--"
+    if total < MIN_BUCKET_SIZE:
+        return f"(n={total} — too small)"
     return f"{wins}/{total} ({wins/total*100:.1f}%)"
 
 def _sep(n: int = 72, c: str = "─") -> str:
@@ -228,24 +291,39 @@ def print_report(s: dict, label: str = "") -> None:
     for asset in ("KXBTC", "KXETH", "OTHER"):
         d = s["by_asset"].get(asset)
         if d:
-            _row(asset, _winrate(d["wins"], d["total"]))
+            _row(asset, _gated_winrate(d["wins"], d["total"]))
 
     print("\n  BY TIME TO EXPIRY")
-    for bucket in ("<15m", "15-30m", "30-60m", "60+m", "unknown"):
+    for bucket in ("0-3m", "3-7m", "7-12m", "12-15m", "unknown"):
         d = s["by_tte"].get(bucket)
         if d:
-            _row(bucket, _winrate(d["wins"], d["total"]))
+            _row(bucket, _gated_winrate(d["wins"], d["total"]))
 
     print("\n  BY ENTRY PRICE (ASK)")
-    for bucket in ("0-3%", "3-6%", "6-10%", "10%+"):
+    for bucket in ("10-25%", "25-40%", "40-55%", "55-70%", "70%+"):
         d = s["by_ask"].get(bucket)
         if d:
-            _row(bucket, _winrate(d["wins"], d["total"]))
+            _row(bucket, _gated_winrate(d["wins"], d["total"]))
+
+    print("\n  BY BRACKET POSITION")
+    for bucket in ("STRADDLE", "ABOVE", "BELOW"):
+        d = s["by_position"].get(bucket)
+        if d:
+            _row(bucket, _gated_winrate(d["wins"], d["total"]))
+
+    print("\n  BY REALIZED VOL TERCILE")
+    if s["by_vol_tercile"]:
+        for bucket in ("LOW", "MID", "HIGH"):
+            d = s["by_vol_tercile"].get(bucket)
+            if d:
+                _row(bucket, _gated_winrate(d["wins"], d["total"]))
+    else:
+        _row("(no vol data)", "--")
 
     print("\n  BOUNDARY TRADES")
     _row("Count", str(s["b_total"]))
     if s["b_total"] > 0:
-        _row("Win rate", _winrate(s["b_wins"], s["b_total"]))
+        _row("Win rate", _gated_winrate(s["b_wins"], s["b_total"]))
 
     print("\n  SIGNALS BY HOUR (UTC)")
     max_count = max(s["by_hour"].values(), default=1) or 1
@@ -276,11 +354,18 @@ def _delta_pct(a: float, b: float) -> str:
 
 def _delta_usd(a: float, b: float) -> str:
     d = b - a
-    return f"{'+' if d >= 0 else ''}${d:.2f}" if d >= 0 else f"-${abs(d):.2f}"
+    return f"+${d:.2f}" if d >= 0 else f"-${abs(d):.2f}"
 
 def _delta_n(a: float, b: float) -> str:
     d = b - a
     return f"{'+' if d >= 0 else ''}{d:.0f}"
+
+def _safe_wr(d: dict) -> Optional[float]:
+    """Return win rate as float only if bucket meets MIN_BUCKET_SIZE; else None."""
+    total = d.get("total", 0)
+    if total < MIN_BUCKET_SIZE:
+        return None
+    return d["wins"] / total if total else None
 
 def print_comparison(s1: dict, s2: dict, label1: str, label2: str) -> None:
     print()
@@ -289,9 +374,6 @@ def print_comparison(s1: dict, s2: dict, label1: str, label2: str) -> None:
     print(_sep(CLW + CCW * 2 + CDW + 8))
     _crow("", label1, label2, "Delta")
     print(f"  {_sep(CLW + CCW * 2 + CDW + 4, '─')}")
-
-    def _safe_wr(d: dict) -> Optional[float]:
-        return d["wins"] / d["total"] if d.get("total") else None
 
     if s1.get("empty") or s2.get("empty"):
         if s1.get("empty"):
@@ -302,21 +384,21 @@ def print_comparison(s1: dict, s2: dict, label1: str, label2: str) -> None:
         return
 
     print("\n  OVERVIEW")
-    _crow("Trades",            str(s1["total"]),             str(s2["total"]),             _delta_n(s1["total"], s2["total"]))
-    _crow("Wins",              str(s1["wins"]),              str(s2["wins"]),              _delta_n(s1["wins"], s2["wins"]))
-    _crow("Losses",            str(s1["losses"]),            str(s2["losses"]),            _delta_n(s1["losses"], s2["losses"]))
-    _crow("Win rate",          _pct(s1["win_rate"]),         _pct(s2["win_rate"]),         _delta_pct(s1["win_rate"], s2["win_rate"]))
-    _crow("Avg ask",           _pct(s1["avg_ask"]),          _pct(s2["avg_ask"]),          _delta_pct(s1["avg_ask"], s2["avg_ask"]))
-    _crow("Breakeven",         _pct(s1["breakeven"]),        _pct(s2["breakeven"]),        _delta_pct(s1["breakeven"], s2["breakeven"]))
-    _crow("Edge",              _signed_pct(s1["edge"]),      _signed_pct(s2["edge"]),      _delta_pct(s1["edge"], s2["edge"]))
+    _crow("Trades",      str(s1["total"]),         str(s2["total"]),         _delta_n(s1["total"], s2["total"]))
+    _crow("Wins",        str(s1["wins"]),           str(s2["wins"]),           _delta_n(s1["wins"], s2["wins"]))
+    _crow("Losses",      str(s1["losses"]),         str(s2["losses"]),         _delta_n(s1["losses"], s2["losses"]))
+    _crow("Win rate",    _pct(s1["win_rate"]),      _pct(s2["win_rate"]),      _delta_pct(s1["win_rate"], s2["win_rate"]))
+    _crow("Avg ask",     _pct(s1["avg_ask"]),       _pct(s2["avg_ask"]),       _delta_pct(s1["avg_ask"], s2["avg_ask"]))
+    _crow("Breakeven",   _pct(s1["breakeven"]),     _pct(s2["breakeven"]),     _delta_pct(s1["breakeven"], s2["breakeven"]))
+    _crow("Edge",        _signed_pct(s1["edge"]),   _signed_pct(s2["edge"]),   _delta_pct(s1["edge"], s2["edge"]))
 
     print("\n  P&L")
-    _crow("Net P&L",           _usd(s1["net_pnl"]),          _usd(s2["net_pnl"]),          _delta_usd(s1["net_pnl"], s2["net_pnl"]))
-    _crow("Fees paid",         f"${s1['total_fees']:.2f}",   f"${s2['total_fees']:.2f}",   _delta_usd(s1["total_fees"], s2["total_fees"]))
-    _crow("Gross P&L",         _usd(s1["gross_pnl"]),        _usd(s2["gross_pnl"]),        _delta_usd(s1["gross_pnl"], s2["gross_pnl"]))
-    _crow("Avg P&L/trade",     _usd(s1["avg_pnl"]),          _usd(s2["avg_pnl"]),          _delta_usd(s1["avg_pnl"], s2["avg_pnl"]))
-    _crow("Best win",          _usd(s1["best_win"]),         _usd(s2["best_win"]),         _delta_usd(s1["best_win"], s2["best_win"]))
-    _crow("Worst loss",        _usd(s1["worst_loss"]),       _usd(s2["worst_loss"]),       _delta_usd(s1["worst_loss"], s2["worst_loss"]))
+    _crow("Net P&L",     _usd(s1["net_pnl"]),       _usd(s2["net_pnl"]),       _delta_usd(s1["net_pnl"], s2["net_pnl"]))
+    _crow("Fees paid",   f"${s1['total_fees']:.2f}", f"${s2['total_fees']:.2f}", _delta_usd(s1["total_fees"], s2["total_fees"]))
+    _crow("Gross P&L",   _usd(s1["gross_pnl"]),     _usd(s2["gross_pnl"]),     _delta_usd(s1["gross_pnl"], s2["gross_pnl"]))
+    _crow("Avg P&L/trade", _usd(s1["avg_pnl"]),     _usd(s2["avg_pnl"]),       _delta_usd(s1["avg_pnl"], s2["avg_pnl"]))
+    _crow("Best win",    _usd(s1["best_win"]),       _usd(s2["best_win"]),      _delta_usd(s1["best_win"], s2["best_win"]))
+    _crow("Worst loss",  _usd(s1["worst_loss"]),     _usd(s2["worst_loss"]),    _delta_usd(s1["worst_loss"], s2["worst_loss"]))
 
     print("\n  BY ASSET")
     for asset in sorted(set(s1["by_asset"]) | set(s2["by_asset"])):
@@ -324,37 +406,61 @@ def print_comparison(s1: dict, s2: dict, label1: str, label2: str) -> None:
         d2 = s2["by_asset"].get(asset, {"wins": 0, "total": 0})
         wr1, wr2 = _safe_wr(d1), _safe_wr(d2)
         delta = _delta_pct(wr1, wr2) if wr1 is not None and wr2 is not None else ""
-        _crow(asset, _winrate(d1["wins"], d1["total"]), _winrate(d2["wins"], d2["total"]), delta)
+        _crow(asset, _gated_winrate(d1["wins"], d1["total"]), _gated_winrate(d2["wins"], d2["total"]), delta)
 
     print("\n  BY TIME TO EXPIRY")
-    for bucket in ("<15m", "15-30m", "30-60m", "60+m", "unknown"):
+    for bucket in ("0-3m", "3-7m", "7-12m", "12-15m", "unknown"):
         d1 = s1["by_tte"].get(bucket, {"wins": 0, "total": 0})
         d2 = s2["by_tte"].get(bucket, {"wins": 0, "total": 0})
         if not d1["total"] and not d2["total"]:
             continue
         wr1, wr2 = _safe_wr(d1), _safe_wr(d2)
         delta = _delta_pct(wr1, wr2) if wr1 is not None and wr2 is not None else ""
-        _crow(bucket, _winrate(d1["wins"], d1["total"]), _winrate(d2["wins"], d2["total"]), delta)
+        _crow(bucket, _gated_winrate(d1["wins"], d1["total"]), _gated_winrate(d2["wins"], d2["total"]), delta)
 
     print("\n  BY ENTRY PRICE (ASK)")
-    for bucket in ("0-3%", "3-6%", "6-10%", "10%+"):
+    for bucket in ("10-25%", "25-40%", "40-55%", "55-70%", "70%+"):
         d1 = s1["by_ask"].get(bucket, {"wins": 0, "total": 0})
         d2 = s2["by_ask"].get(bucket, {"wins": 0, "total": 0})
         if not d1["total"] and not d2["total"]:
             continue
         wr1, wr2 = _safe_wr(d1), _safe_wr(d2)
         delta = _delta_pct(wr1, wr2) if wr1 is not None and wr2 is not None else ""
-        _crow(bucket, _winrate(d1["wins"], d1["total"]), _winrate(d2["wins"], d2["total"]), delta)
+        _crow(bucket, _gated_winrate(d1["wins"], d1["total"]), _gated_winrate(d2["wins"], d2["total"]), delta)
+
+    print("\n  BY BRACKET POSITION")
+    for bucket in ("STRADDLE", "ABOVE", "BELOW"):
+        d1 = s1["by_position"].get(bucket, {"wins": 0, "total": 0})
+        d2 = s2["by_position"].get(bucket, {"wins": 0, "total": 0})
+        if not d1["total"] and not d2["total"]:
+            continue
+        wr1, wr2 = _safe_wr(d1), _safe_wr(d2)
+        delta = _delta_pct(wr1, wr2) if wr1 is not None and wr2 is not None else ""
+        _crow(bucket, _gated_winrate(d1["wins"], d1["total"]), _gated_winrate(d2["wins"], d2["total"]), delta)
+
+    print("\n  BY REALIZED VOL TERCILE")
+    any_vol = False
+    for bucket in ("LOW", "MID", "HIGH"):
+        d1 = s1["by_vol_tercile"].get(bucket, {"wins": 0, "total": 0})
+        d2 = s2["by_vol_tercile"].get(bucket, {"wins": 0, "total": 0})
+        if not d1["total"] and not d2["total"]:
+            continue
+        any_vol = True
+        wr1, wr2 = _safe_wr(d1), _safe_wr(d2)
+        delta = _delta_pct(wr1, wr2) if wr1 is not None and wr2 is not None else ""
+        _crow(bucket, _gated_winrate(d1["wins"], d1["total"]), _gated_winrate(d2["wins"], d2["total"]), delta)
+    if not any_vol:
+        print("  (no vol data in either file)")
 
     print("\n  BOUNDARY TRADES")
     _crow("Count", str(s1["b_total"]), str(s2["b_total"]), _delta_n(s1["b_total"], s2["b_total"]))
-    bwr1 = s1["b_wins"] / s1["b_total"] if s1["b_total"] else None
-    bwr2 = s2["b_wins"] / s2["b_total"] if s2["b_total"] else None
-    if bwr1 is not None or bwr2 is not None:
+    bwr1 = s1["b_wins"] / s1["b_total"] if s1["b_total"] >= MIN_BUCKET_SIZE else None
+    bwr2 = s2["b_wins"] / s2["b_total"] if s2["b_total"] >= MIN_BUCKET_SIZE else None
+    if s1["b_total"] > 0 or s2["b_total"] > 0:
         _crow(
             "Win rate",
-            _pct(bwr1) if bwr1 is not None else "--",
-            _pct(bwr2) if bwr2 is not None else "--",
+            _gated_winrate(s1["b_wins"], s1["b_total"]) if s1["b_total"] else "--",
+            _gated_winrate(s2["b_wins"], s2["b_total"]) if s2["b_total"] else "--",
             _delta_pct(bwr1, bwr2) if bwr1 is not None and bwr2 is not None else "",
         )
 
@@ -385,7 +491,7 @@ def load_csv(path: Path) -> list[dict]:
         sys.exit(1)
     with path.open(newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
-    # Skip header-only or completely empty files
+    # Skip header-only or completely empty files; exclude VOIDED trades
     return [r for r in rows if r.get("resolved") in ("YES", "NO")]
 
 
