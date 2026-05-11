@@ -273,6 +273,9 @@ class ArbitrageEngine:
         if market.midpoint is None:
             return None
 
+        if (market.ceiling - market.strike) > 100.05:
+            return None   # skip $250 daily and $500 weekly — hourly $100 contracts only
+
         vol_15m = self.binance.vol_15m_pct()
         if vol_15m is None or vol_15m <= 0:
             log.debug("SKIP %s no_realized_vol", market.ticker)
