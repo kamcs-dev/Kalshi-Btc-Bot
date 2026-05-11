@@ -37,6 +37,38 @@ HIGH_VOL_THRESHOLD    = 0.04   # vol_15m_pct at or above this = HIGH tercile, sk
 SKIP_ABOVE_BRACKET    = True   # bracket entirely above btc_price = skip live
 MIN_ASK_FOR_TRADE     = 0.25   # minimum ask for live trades (supersedes min_entry_price=0.10)
 SHADOW_MIN_DIVERGENCE = 0.03   # shadow-log all evaluations at or above this divergence
+LOW_VOL_THRESHOLD     = 0.025  # below this = LOW vol tercile (used by straddle_lowvol variant)
+
+SHADOW_VARIANTS: dict[str, dict] = {
+    "current": {
+        "skip_high_vol": True,
+        "skip_above":    True,
+        "min_ask":       0.25,
+        "straddle_only": False,
+        "low_vol_only":  False,
+    },
+    "tight_ask": {
+        "skip_high_vol": True,
+        "skip_above":    True,
+        "min_ask":       0.35,   # test cutting the 25-35% bucket (was -2.2pp edge on n=18)
+        "straddle_only": False,
+        "low_vol_only":  False,
+    },
+    "straddle_only": {
+        "skip_high_vol": True,
+        "skip_above":    True,
+        "min_ask":       0.25,
+        "straddle_only": True,
+        "low_vol_only":  False,
+    },
+    "straddle_lowvol": {
+        "skip_high_vol": True,
+        "skip_above":    True,
+        "min_ask":       0.25,
+        "straddle_only": True,
+        "low_vol_only":  True,
+    },
+}
 
 SKIPPED_FIELDS = [
     "timestamp", "ticker", "floor", "ceiling",
@@ -105,6 +137,46 @@ class Signal:
 
     def to_row(self) -> dict:
         return asdict(self)
+
+
+def _evaluate_variant(
+    cfg: dict,
+    *,
+    divergence: float,
+    threshold: float,
+    minutes_to_expiry: Optional[float],
+    max_minutes_to_expiry: Optional[float],
+    vol_15m: float,
+    ask: Optional[float],
+    min_entry_price: float,
+    max_entry_price: float,
+    bracket_position: str,
+    debounced: bool,
+) -> bool:
+    """Return True if this signal would pass the given variant filter configuration."""
+    if divergence < threshold:
+        return False
+    if debounced:
+        return False
+    if max_minutes_to_expiry is not None and (
+        minutes_to_expiry is None or minutes_to_expiry > max_minutes_to_expiry
+    ):
+        return False
+    if ask is not None and ask < min_entry_price:
+        return False
+    if ask is not None and ask > max_entry_price:
+        return False
+    if cfg["skip_high_vol"] and vol_15m >= HIGH_VOL_THRESHOLD:
+        return False
+    if cfg["skip_above"] and bracket_position == "ABOVE":
+        return False
+    if ask is not None and ask < cfg["min_ask"]:
+        return False
+    if cfg["straddle_only"] and bracket_position != "STRADDLE":
+        return False
+    if cfg["low_vol_only"] and vol_15m >= LOW_VOL_THRESHOLD:
+        return False
+    return True
 
 
 class ArbitrageEngine:
@@ -187,10 +259,19 @@ class ArbitrageEngine:
 
         signals: List[Signal] = []
         now = time.time()
-        for market in self.kalshi.tradeable_markets:
-            if not market.ticker.startswith("KXBTC"):
-                continue
-            sig = self._evaluate_market(market, price, momentum_pct, now)
+        kxbtc = [m for m in self.kalshi.tradeable_markets if m.ticker.startswith("KXBTC")]
+        # Determine which hourly ticker expires soonest (is_closest_expiry dimension).
+        kxbtc_hourly = [
+            m for m in kxbtc
+            if m.seconds_to_expiry is not None and (m.ceiling - m.strike) <= 100.05
+        ]
+        closest = min(kxbtc_hourly, key=lambda m: m.seconds_to_expiry, default=None)
+        closest_ticker: Optional[str] = closest.ticker if closest is not None else None
+        for market in kxbtc:
+            sig = self._evaluate_market(
+                market, price, momentum_pct, now,
+                is_closest_expiry=(market.ticker == closest_ticker),
+            )
             if sig is not None:
                 signals.append(sig)
         signals.sort(key=lambda s: s.divergence, reverse=True)
@@ -269,6 +350,7 @@ class ArbitrageEngine:
         price: float,
         momentum_pct: float,
         now: float,
+        is_closest_expiry: bool = False,
     ) -> Optional[Signal]:
         if market.midpoint is None:
             return None
@@ -299,8 +381,17 @@ class ArbitrageEngine:
         minutes_to_expiry = secs / 60.0 if secs is not None else None
         expiry_ts = market.expiration.timestamp() if market.expiration else None
 
+        # Compute bracket_position once — used by shadow logger, variant eval, and live filter.
+        if market.ceiling <= price:
+            bracket_position = "BELOW"
+        elif market.strike > price:
+            bracket_position = "ABOVE"
+        else:
+            bracket_position = "STRADDLE"
+
         # Shadow logging: capture all evaluations with divergence >= 3pp.
         if self.shadow_logger is not None and divergence >= SHADOW_MIN_DIVERGENCE:
+            debounced = now < self._blocked_until.get(market.ticker, 0.0)
             reasons: List[str] = []
             if divergence < self.threshold:
                 reasons.append("DIVERGENCE_TOO_LOW")
@@ -308,7 +399,7 @@ class ArbitrageEngine:
                 minutes_to_expiry is None or minutes_to_expiry > self.max_minutes_to_expiry
             ):
                 reasons.append("TTE_TOO_HIGH")
-            if now < self._blocked_until.get(market.ticker, 0.0):
+            if debounced:
                 reasons.append("DEBOUNCED")
             ask = market.yes_ask
             if ask is not None and ask < self.min_entry_price:
@@ -321,6 +412,22 @@ class ArbitrageEngine:
                 reasons.append("ABOVE")
             if ask is not None and ask < MIN_ASK_FOR_TRADE:
                 reasons.append("ASK_LT_25")
+            variant_results = {
+                name: _evaluate_variant(
+                    cfg,
+                    divergence=divergence,
+                    threshold=self.threshold,
+                    minutes_to_expiry=minutes_to_expiry,
+                    max_minutes_to_expiry=self.max_minutes_to_expiry,
+                    vol_15m=vol_15m,
+                    ask=market.yes_ask,
+                    min_entry_price=self.min_entry_price,
+                    max_entry_price=self.max_entry_price,
+                    bracket_position=bracket_position,
+                    debounced=debounced,
+                )
+                for name, cfg in SHADOW_VARIANTS.items()
+            }
             self.shadow_logger.record(
                 market_id=market.ticker,
                 market_name=market.display_name,
@@ -331,12 +438,16 @@ class ArbitrageEngine:
                 implied_prob=implied,
                 divergence=divergence,
                 simulated_entry=market.yes_ask,
+                yes_bid=market.yes_bid,
                 momentum_pct=momentum_pct,
                 vol_15m_pct=vol_15m,
                 minutes_to_expiry=minutes_to_expiry,
+                bracket_position=bracket_position,
                 live_filter_passed=len(reasons) == 0,
                 rejection_reasons=reasons,
                 expiry_time=expiry_ts,
+                is_closest_expiry=is_closest_expiry,
+                variant_results=variant_results,
             )
 
         if divergence < self.threshold:

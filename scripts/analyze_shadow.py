@@ -39,6 +39,11 @@ def parse_row(row: dict) -> Optional[dict]:
         return None  # not yet settled
 
     try:
+        # v2 fields use .get() with defaults so v1 data still parses cleanly.
+        bracket_depth_raw = row.get("bracket_depth", "").strip()
+        spread_pp_raw     = row.get("spread_pp", "").strip()
+        hour_raw          = row.get("hour_of_day_utc", "").strip()
+        dow_raw           = row.get("day_of_week", "").strip()
         return {
             "would_have_won":  row["would_have_won"].strip().upper() == "TRUE",
             "would_have_pnl":  float(row["would_have_pnl"]),
@@ -50,6 +55,17 @@ def parse_row(row: dict) -> Optional[dict]:
             "live_filter_passed": row["live_filter_passed"].strip().upper() == "TRUE",
             "filter_rejection_reasons": row["filter_rejection_reasons"],
             "result": result,
+            # v2 dimensions (default to None / False if missing)
+            "bracket_depth":    float(bracket_depth_raw) if bracket_depth_raw else None,
+            "spread_pp":        float(spread_pp_raw) if spread_pp_raw else None,
+            "momentum_bucket":  row.get("momentum_bucket", "").strip() or None,
+            "hour_of_day_utc":  int(hour_raw) if hour_raw else None,
+            "day_of_week":      int(dow_raw) if dow_raw else None,
+            "is_closest_expiry": row.get("is_closest_expiry", "").strip().upper() == "TRUE",
+            "passed_current":       row.get("passed_current", "").strip().upper() == "TRUE",
+            "passed_tight_ask":     row.get("passed_tight_ask", "").strip().upper() == "TRUE",
+            "passed_straddle_only": row.get("passed_straddle_only", "").strip().upper() == "TRUE",
+            "passed_straddle_lowvol": row.get("passed_straddle_lowvol", "").strip().upper() == "TRUE",
         }
     except (KeyError, ValueError):
         return None
@@ -191,7 +207,6 @@ def main() -> None:
 
     # ──────── 7-9. Filter cut validation ────────
     print("  FILTER CUT VALIDATION (would the rejected trades have lost?)")
-    # HIGH_VOL rejections: would they have won?
     hv = [r for r in rows_all if "HIGH_VOL" in r["filter_rejection_reasons"]]
     above = [r for r in rows_all if "ABOVE" in r["filter_rejection_reasons"]]
     ask_lt_25 = [r for r in rows_all if "ASK_LT_25" in r["filter_rejection_reasons"]]
@@ -199,6 +214,52 @@ def main() -> None:
     print_bucket("ABOVE rejects", above)
     print_bucket("ASK_LT_25 rejects", ask_lt_25)
     print()
+
+    # ──────── v2: bracket depth buckets ────────
+    rows_with_depth = [r for r in rows_all if r.get("bracket_depth") is not None]
+    if rows_with_depth:
+        print("  BY BRACKET DEPTH ($ from BTC to nearest edge)")
+        depth_buckets = [
+            ("0-25",   lambda x: x < 25),
+            ("25-50",  lambda x: 25 <= x < 50),
+            ("50-100", lambda x: 50 <= x < 100),
+            ("100+",   lambda x: x >= 100),
+        ]
+        for label, pred in depth_buckets:
+            bucket = [r for r in rows_with_depth if pred(r["bracket_depth"])]
+            print_bucket(label, bucket)
+        print()
+
+    # ──────── v2: momentum bucket ────────
+    rows_with_mom = [r for r in rows_all if r.get("momentum_bucket")]
+    if rows_with_mom:
+        print("  BY MOMENTUM BUCKET")
+        for mb in ("UP", "FLAT", "DOWN"):
+            bucket = [r for r in rows_with_mom if r["momentum_bucket"] == mb]
+            print_bucket(mb, bucket)
+        print()
+
+    # ──────── v2: filter variant comparison ────────
+    rows_with_variants = [r for r in rows_all if r.get("passed_current") or r.get("passed_tight_ask")
+                          or r.get("passed_straddle_only") or r.get("passed_straddle_lowvol")]
+    # Detect if any variant data is present (v1 rows have all False by default — skip if all zero)
+    any_variant_data = any(
+        r.get("passed_current") or r.get("passed_tight_ask")
+        or r.get("passed_straddle_only") or r.get("passed_straddle_lowvol")
+        for r in rows_all
+    )
+    if any_variant_data:
+        print("  BY FILTER VARIANT (forward-test parallel configurations)")
+        variant_buckets = [
+            ("current",         "passed_current"),
+            ("tight_ask",       "passed_tight_ask"),
+            ("straddle_only",   "passed_straddle_only"),
+            ("straddle_lowvol", "passed_straddle_lowvol"),
+        ]
+        for label, field in variant_buckets:
+            bucket = [r for r in rows_all if r.get(field)]
+            print_bucket(label, bucket)
+        print()
 
     print(sep)
 

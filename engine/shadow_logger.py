@@ -1,9 +1,16 @@
 """Shadow signal logger — records broad-scope hypothetical signals for research.
 
+v2 schema: adds bracket_depth, spread_pp, momentum_bucket, hour_of_day_utc,
+day_of_week, is_closest_expiry (P2 dimensions) and passed_current,
+passed_tight_ask, passed_straddle_only, passed_straddle_lowvol (P4 variants).
+
 For every market evaluation where divergence >= SHADOW_MIN_DIVERGENCE (3pp),
 records the signal data and whether the current live filter (including the
-three new cuts: HIGH_VOL, ABOVE_BRACKET, ASK_LT_25) would have accepted it.
+three cuts: HIGH_VOL, ABOVE_BRACKET, ASK_LT_25) would have accepted it.
 Polls Kalshi for settlement outcomes and writes final rows to shadow_signals.csv.
+
+P1 coverage fix: dedup logic now allows replacing a rejected pending record with
+a passed record, so live trades always appear as live_filter_passed=TRUE in shadow.
 
 Does NOT affect simulator balance, does NOT place orders.
 """
@@ -14,8 +21,9 @@ import csv
 import logging
 import time
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from engine.simulator import KALSHI_FEE_PER_CONTRACT, SETTLED_STATUSES, VOID_AFTER_SECONDS
 
@@ -26,11 +34,18 @@ SHADOW_TRADE_SIZE     = 5.0    # hypothetical $5 trade for would_have_pnl calc
 SHADOW_POLL_INTERVAL  = 60.0   # seconds between Kalshi settlement polls
 
 CSV_FIELDS = [
+    # Signal-time columns (16 from v1)
     "timestamp", "market_id", "market_name", "floor", "ceiling",
     "btc_price", "market_odds", "implied_prob", "divergence",
     "simulated_entry", "momentum_pct", "vol_15m_pct",
     "minutes_to_expiry", "bracket_position",
     "live_filter_passed", "filter_rejection_reasons",
+    # P2: 6 new dimension columns
+    "bracket_depth", "spread_pp", "momentum_bucket",
+    "hour_of_day_utc", "day_of_week", "is_closest_expiry",
+    # P4: 4 variant pass/fail booleans
+    "passed_current", "passed_tight_ask", "passed_straddle_only", "passed_straddle_lowvol",
+    # Settlement outcome (4 columns, filled at settlement time)
     "kalshi_result", "kalshi_settlement_price",
     "would_have_won", "would_have_pnl",
 ]
@@ -53,7 +68,20 @@ class _PendingShadow:
     minutes_to_expiry: Optional[float]
     bracket_position: str
     live_filter_passed: bool
-    filter_rejection_reasons: str   # pipe-separated list of reason codes
+    filter_rejection_reasons: str
+    # P2 dimensions
+    bracket_depth: float
+    spread_pp: float
+    momentum_bucket: str
+    hour_of_day_utc: int
+    day_of_week: int
+    is_closest_expiry: bool
+    # P4 variants
+    passed_current: bool
+    passed_tight_ask: bool
+    passed_straddle_only: bool
+    passed_straddle_lowvol: bool
+    # Internal
     expiry_time: Optional[float]
 
 
@@ -81,26 +109,59 @@ class ShadowLogger:
         implied_prob: float,
         divergence: float,
         simulated_entry: Optional[float],
+        yes_bid: Optional[float],
         momentum_pct: float,
         vol_15m_pct: float,
         minutes_to_expiry: Optional[float],
+        bracket_position: str,
         live_filter_passed: bool,
         rejection_reasons: List[str],
         expiry_time: Optional[float],
+        is_closest_expiry: bool = False,
+        variant_results: Optional[Dict[str, bool]] = None,
     ) -> None:
-        """Record a market evaluation. One pending entry per market_id (deduped)."""
+        """Record a market evaluation. Upgrades rejected → passed if status improves."""
         if divergence < SHADOW_MIN_DIVERGENCE:
             return
-        # Dedup: one pending shadow per market — same logic as live debounce.
-        if any(ps.market_id == market_id for ps in self._pending):
-            return
 
-        if ceiling <= btc_price:
-            bracket_position = "BELOW"
-        elif floor > btc_price:
-            bracket_position = "ABOVE"
+        # P1 coverage fix: allow replacing a rejected pending record with a passed one.
+        existing = next((ps for ps in self._pending if ps.market_id == market_id), None)
+        if existing is not None:
+            if existing.live_filter_passed or not live_filter_passed:
+                return  # already captured as passed, or no status upgrade
+            self._pending.remove(existing)  # replace rejected record with new passed record
+
+        # P2: compute new dimensions
+        if btc_price < floor:
+            bracket_depth = floor - btc_price
+        elif btc_price >= ceiling:
+            bracket_depth = btc_price - ceiling
         else:
-            bracket_position = "STRADDLE"
+            bracket_depth = min(btc_price - floor, ceiling - btc_price)
+
+        spread_pp = (
+            (simulated_entry - yes_bid) * 100
+            if simulated_entry is not None and yes_bid is not None
+            else 0.0
+        )
+
+        if momentum_pct > 0.001:
+            momentum_bucket = "UP"
+        elif momentum_pct < -0.001:
+            momentum_bucket = "DOWN"
+        else:
+            momentum_bucket = "FLAT"
+
+        dt_utc = datetime.fromtimestamp(time.time(), tz=timezone.utc)
+        hour_of_day_utc = dt_utc.hour
+        day_of_week = dt_utc.weekday()  # 0=Monday, 6=Sunday
+
+        # P4: extract variant pass/fail booleans
+        vr = variant_results or {}
+        passed_current       = vr.get("current",        False)
+        passed_tight_ask     = vr.get("tight_ask",      False)
+        passed_straddle_only = vr.get("straddle_only",  False)
+        passed_straddle_lowvol = vr.get("straddle_lowvol", False)
 
         self._pending.append(_PendingShadow(
             timestamp=time.time(),
@@ -119,12 +180,23 @@ class ShadowLogger:
             bracket_position=bracket_position,
             live_filter_passed=live_filter_passed,
             filter_rejection_reasons="|".join(rejection_reasons),
+            bracket_depth=bracket_depth,
+            spread_pp=spread_pp,
+            momentum_bucket=momentum_bucket,
+            hour_of_day_utc=hour_of_day_utc,
+            day_of_week=day_of_week,
+            is_closest_expiry=is_closest_expiry,
+            passed_current=passed_current,
+            passed_tight_ask=passed_tight_ask,
+            passed_straddle_only=passed_straddle_only,
+            passed_straddle_lowvol=passed_straddle_lowvol,
             expiry_time=expiry_time,
         ))
         log.debug(
-            "SHADOW  %s  div=%+.1f%%  pos=%s  pass=%s  reasons=%s",
+            "SHADOW  %s  div=%+.1f%%  pos=%s  pass=%s  variants=%s",
             market_id, divergence * 100, bracket_position,
-            live_filter_passed, "|".join(rejection_reasons) or "none",
+            live_filter_passed,
+            "/".join(k for k, v in (vr or {}).items() if v) or "none",
         )
 
     async def poll_shadow_settlements(self, kalshi_feed) -> None:
@@ -151,7 +223,7 @@ class ShadowLogger:
 
             if time_overdue > VOID_AFTER_SECONDS:
                 log.debug(
-                    "SHADOW_VOID %s — %.0fs past expiry with no settlement",
+                    "SHADOW_VOID %s - %.0fs past expiry with no settlement",
                     ps.market_id, time_overdue,
                 )
                 self._write_row(ps, kalshi_result="", kalshi_price=None)
@@ -222,6 +294,16 @@ class ShadowLogger:
             "bracket_position":         ps.bracket_position,
             "live_filter_passed":       "TRUE" if ps.live_filter_passed else "FALSE",
             "filter_rejection_reasons": ps.filter_rejection_reasons,
+            "bracket_depth":            f"{ps.bracket_depth:.2f}",
+            "spread_pp":                f"{ps.spread_pp:.2f}",
+            "momentum_bucket":          ps.momentum_bucket,
+            "hour_of_day_utc":          str(ps.hour_of_day_utc),
+            "day_of_week":              str(ps.day_of_week),
+            "is_closest_expiry":        "TRUE" if ps.is_closest_expiry else "FALSE",
+            "passed_current":           "TRUE" if ps.passed_current else "FALSE",
+            "passed_tight_ask":         "TRUE" if ps.passed_tight_ask else "FALSE",
+            "passed_straddle_only":     "TRUE" if ps.passed_straddle_only else "FALSE",
+            "passed_straddle_lowvol":   "TRUE" if ps.passed_straddle_lowvol else "FALSE",
             "kalshi_result":            kalshi_result.upper() if kalshi_result else "",
             "kalshi_settlement_price":  f"{kalshi_price:.2f}" if kalshi_price is not None else "",
             "would_have_won":           would_have_won_str,
