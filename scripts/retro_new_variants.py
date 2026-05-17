@@ -1,8 +1,7 @@
 """
 Retrospectively evaluate proposed new shadow variants against existing shadow data.
 
-This computes what `current_plus_ask40` and `current_optimal` WOULD have done
-on the 826 settled rows we already have, without changing any code.
+Retrospectively applies all 8 variant filter configs to settled shadow rows.
 
 CAVEAT: This is retrospective optimization on already-observed data. Forward
 performance will likely be 2-4pp lower than retrospective edge. Use this to
@@ -11,12 +10,14 @@ not as evidence that the new variants are actually better.
 
 Filter definitions (must match what we'd ship in code):
 
-  current:            div>=6%, ask>=25%, TTE<=15m, skip_high_vol, skip_above
-  tight_ask:          div>=6%, ask>=35%, TTE<=15m, skip_high_vol, skip_above
-  straddle_only:      div>=6%, ask>=25%, TTE<=15m, skip_high_vol, skip_above, STRADDLE
-  straddle_lowvol:    div>=6%, ask>=25%, TTE<=15m, skip_high_vol, skip_above, STRADDLE, vol<2.5%
-  current_plus_ask40: div>=6%, ask>=40%, TTE<=15m, skip_high_vol, skip_above   [NEW]
-  current_optimal:    div>=6%, ask>=40%, TTE<=15m, skip_high_vol, skip_above, STRADDLE  [NEW]
+  current:             div>=6%, ask>=25%, TTE<=15m, skip_high_vol, skip_above
+  tight_ask:           div>=6%, ask>=35%, TTE<=15m, skip_high_vol, skip_above
+  straddle_only:       div>=6%, ask>=25%, TTE<=15m, skip_high_vol, skip_above, STRADDLE
+  straddle_lowvol:     div>=6%, ask>=25%, TTE<=15m, skip_high_vol, skip_above, STRADDLE, vol<2.5%
+  current_plus_ask40:  div>=6%, ask>=40%, TTE<=15m, skip_high_vol, skip_above
+  current_optimal:     div>=6%, ask>=40%, TTE<=15m, skip_high_vol, skip_above, STRADDLE
+  max_filter:          div>=6%, ask>=40%, TTE<=15m, skip_high_vol, skip_above, STRADDLE, vol<2.5%
+  current_optimal_tte: div>=6%, ask>=40%, TTE<=7m,  skip_high_vol, skip_above, STRADDLE
 
 Shared constants (match arbitrage.py):
   DIVERGENCE_THRESHOLD = 0.06
@@ -34,14 +35,16 @@ HIGH_VOL_THRESH   = 0.04
 LOW_VOL_THRESH    = 0.025
 MAX_MINUTES       = 15
 
-# Each variant: (min_ask, require_straddle, require_low_vol)
+# Each variant: (min_ask, require_straddle, require_low_vol, max_tte_minutes)
 VARIANTS = {
-    "current":            (0.25, False, False),
-    "tight_ask":          (0.35, False, False),
-    "straddle_only":      (0.25, True,  False),
-    "straddle_lowvol":    (0.25, True,  True),
-    "current_plus_ask40": (0.40, False, False),   # NEW
-    "current_optimal":    (0.40, True,  False),   # NEW
+    "current":             (0.25, False, False, None),
+    "tight_ask":           (0.35, False, False, None),
+    "straddle_only":       (0.25, True,  False, None),
+    "straddle_lowvol":     (0.25, True,  True,  None),
+    "current_plus_ask40":  (0.40, False, False, None),
+    "current_optimal":     (0.40, True,  False, None),
+    "max_filter":          (0.40, True,  True,  None),
+    "current_optimal_tte": (0.40, True,  False, 7.0),
 }
 
 
@@ -64,12 +67,15 @@ def parse_row(raw):
         return None
 
 
-def passes_variant(row, min_ask, require_straddle, require_low_vol):
+def passes_variant(row, min_ask, require_straddle, require_low_vol, max_tte=None):
     """Return True if `row` would have passed a variant with these cuts."""
     # Shared gates
     if row["divergence"] < DIV_THRESHOLD:
         return False
     if row["tte"] > MAX_MINUTES:
+        return False
+    # Variant-specific TTE cap (tighter than engine-wide cap when set)
+    if max_tte is not None and row["tte"] > max_tte:
         return False
     # HIGH vol skip (always on)
     if row["vol_15m"] >= HIGH_VOL_THRESH:
@@ -127,8 +133,8 @@ def main():
 
     print(f"  {'variant':<24}  {'n':<6}  {'wins':<5}  win%   ask%   edge      pnl")
     print("  " + "-" * 76)
-    for name, (min_ask, req_straddle, req_low_vol) in VARIANTS.items():
-        survivors = [r for r in rows if passes_variant(r, min_ask, req_straddle, req_low_vol)]
+    for name, (min_ask, req_straddle, req_low_vol, max_tte) in VARIANTS.items():
+        survivors = [r for r in rows if passes_variant(r, min_ask, req_straddle, req_low_vol, max_tte)]
         stats(survivors, name)
 
     print()

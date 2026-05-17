@@ -66,8 +66,10 @@ def parse_row(row: dict) -> Optional[dict]:
             "passed_tight_ask":           row.get("passed_tight_ask", "").strip().upper() == "TRUE",
             "passed_straddle_only":       row.get("passed_straddle_only", "").strip().upper() == "TRUE",
             "passed_straddle_lowvol":     row.get("passed_straddle_lowvol", "").strip().upper() == "TRUE",
-            "passed_current_plus_ask40":  row.get("passed_current_plus_ask40", "").strip().upper() == "TRUE",
-            "passed_current_optimal":     row.get("passed_current_optimal", "").strip().upper() == "TRUE",
+            "passed_current_plus_ask40":  row.get("passed_current_plus_ask40",  "").strip().upper() == "TRUE",
+            "passed_current_optimal":     row.get("passed_current_optimal",     "").strip().upper() == "TRUE",
+            "passed_max_filter":          row.get("passed_max_filter",          "").strip().upper() == "TRUE",
+            "passed_current_optimal_tte": row.get("passed_current_optimal_tte", "").strip().upper() == "TRUE",
         }
     except (KeyError, ValueError):
         return None
@@ -246,6 +248,7 @@ def main() -> None:
         "passed_current", "passed_tight_ask",
         "passed_straddle_only", "passed_straddle_lowvol",
         "passed_current_plus_ask40", "passed_current_optimal",
+        "passed_max_filter", "passed_current_optimal_tte",
     ]
     any_variant_data = any(
         any(r.get(f) for f in _all_variant_fields)
@@ -253,6 +256,10 @@ def main() -> None:
     )
     if any_variant_data:
         print("  BY FILTER VARIANT (forward-test parallel configurations)")
+        _new_fields = {
+            "passed_current_plus_ask40", "passed_current_optimal",
+            "passed_max_filter", "passed_current_optimal_tte",
+        }
         variant_buckets = [
             ("current",              "passed_current"),
             ("tight_ask",            "passed_tight_ask"),
@@ -260,11 +267,12 @@ def main() -> None:
             ("straddle_lowvol",      "passed_straddle_lowvol"),
             ("current_plus_ask40",   "passed_current_plus_ask40"),
             ("current_optimal",      "passed_current_optimal"),
+            ("max_filter",           "passed_max_filter"),
+            ("current_optimal_tte",  "passed_current_optimal_tte"),
         ]
         for label, field in variant_buckets:
             bucket = [r for r in rows_all if r.get(field)]
-            n_bucket = len(bucket)
-            if n_bucket == 0 and field in ("passed_current_plus_ask40", "passed_current_optimal"):
+            if len(bucket) == 0 and field in _new_fields:
                 print(f"  {label:<22}  (n=0 - newly added variant, sample grows forward)")
             else:
                 print_bucket(label, bucket)

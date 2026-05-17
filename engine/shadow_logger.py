@@ -43,9 +43,10 @@ CSV_FIELDS = [
     # P2: 6 new dimension columns
     "bracket_depth", "spread_pp", "momentum_bucket",
     "hour_of_day_utc", "day_of_week", "is_closest_expiry",
-    # P4: 4 original + 2 new variant pass/fail booleans
+    # P4: 8 variant pass/fail booleans
     "passed_current", "passed_tight_ask", "passed_straddle_only", "passed_straddle_lowvol",
     "passed_current_plus_ask40", "passed_current_optimal",
+    "passed_max_filter", "passed_current_optimal_tte",
     # Settlement outcome (4 columns, filled at settlement time)
     "kalshi_result", "kalshi_settlement_price",
     "would_have_won", "would_have_pnl",
@@ -84,6 +85,8 @@ class _PendingShadow:
     passed_straddle_lowvol: bool
     passed_current_plus_ask40: bool
     passed_current_optimal: bool
+    passed_max_filter: bool
+    passed_current_optimal_tte: bool
     # Internal
     expiry_time: Optional[float]
 
@@ -191,8 +194,10 @@ class ShadowLogger:
         passed_tight_ask          = vr.get("tight_ask",           False)
         passed_straddle_only      = vr.get("straddle_only",       False)
         passed_straddle_lowvol    = vr.get("straddle_lowvol",     False)
-        passed_current_plus_ask40 = vr.get("current_plus_ask40",  False)
-        passed_current_optimal    = vr.get("current_optimal",     False)
+        passed_current_plus_ask40  = vr.get("current_plus_ask40",   False)
+        passed_current_optimal     = vr.get("current_optimal",      False)
+        passed_max_filter          = vr.get("max_filter",           False)
+        passed_current_optimal_tte = vr.get("current_optimal_tte",  False)
 
         self._pending.append(_PendingShadow(
             timestamp=time.time(),
@@ -223,6 +228,8 @@ class ShadowLogger:
             passed_straddle_lowvol=passed_straddle_lowvol,
             passed_current_plus_ask40=passed_current_plus_ask40,
             passed_current_optimal=passed_current_optimal,
+            passed_max_filter=passed_max_filter,
+            passed_current_optimal_tte=passed_current_optimal_tte,
             expiry_time=expiry_time,
         ))
         log.debug(
@@ -339,6 +346,8 @@ class ShadowLogger:
             "passed_straddle_lowvol":     "TRUE" if ps.passed_straddle_lowvol     else "FALSE",
             "passed_current_plus_ask40":  "TRUE" if ps.passed_current_plus_ask40  else "FALSE",
             "passed_current_optimal":     "TRUE" if ps.passed_current_optimal     else "FALSE",
+            "passed_max_filter":          "TRUE" if ps.passed_max_filter          else "FALSE",
+            "passed_current_optimal_tte": "TRUE" if ps.passed_current_optimal_tte else "FALSE",
             "kalshi_result":              kalshi_result.upper() if kalshi_result else "",
             "kalshi_settlement_price":  f"{kalshi_price:.2f}" if kalshi_price is not None else "",
             "would_have_won":           would_have_won_str,

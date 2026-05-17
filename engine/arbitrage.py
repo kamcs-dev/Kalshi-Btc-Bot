@@ -41,46 +41,68 @@ LOW_VOL_THRESHOLD     = 0.025  # below this = LOW vol tercile (used by straddle_
 
 SHADOW_VARIANTS: dict[str, dict] = {
     "current": {
-        "skip_high_vol": True,
-        "skip_above":    True,
-        "min_ask":       0.25,
-        "straddle_only": False,
-        "low_vol_only":  False,
+        "skip_high_vol":   True,
+        "skip_above":      True,
+        "min_ask":         0.25,
+        "straddle_only":   False,
+        "low_vol_only":    False,
+        "max_tte_minutes": None,
     },
     "tight_ask": {
-        "skip_high_vol": True,
-        "skip_above":    True,
-        "min_ask":       0.35,   # test cutting the 25-35% bucket (was -2.2pp edge on n=18)
-        "straddle_only": False,
-        "low_vol_only":  False,
+        "skip_high_vol":   True,
+        "skip_above":      True,
+        "min_ask":         0.35,   # test cutting the 25-35% bucket (was -2.2pp edge on n=18)
+        "straddle_only":   False,
+        "low_vol_only":    False,
+        "max_tte_minutes": None,
     },
     "straddle_only": {
-        "skip_high_vol": True,
-        "skip_above":    True,
-        "min_ask":       0.25,
-        "straddle_only": True,
-        "low_vol_only":  False,
+        "skip_high_vol":   True,
+        "skip_above":      True,
+        "min_ask":         0.25,
+        "straddle_only":   True,
+        "low_vol_only":    False,
+        "max_tte_minutes": None,
     },
     "straddle_lowvol": {
-        "skip_high_vol": True,
-        "skip_above":    True,
-        "min_ask":       0.25,
-        "straddle_only": True,
-        "low_vol_only":  True,
+        "skip_high_vol":   True,
+        "skip_above":      True,
+        "min_ask":         0.25,
+        "straddle_only":   True,
+        "low_vol_only":    True,
+        "max_tte_minutes": None,
     },
     "current_plus_ask40": {
-        "skip_high_vol": True,
-        "skip_above":    True,
-        "min_ask":       0.40,   # cuts the 25-40% losing ask bucket (29.3% WR on n=174)
-        "straddle_only": False,
-        "low_vol_only":  False,
+        "skip_high_vol":   True,
+        "skip_above":      True,
+        "min_ask":         0.40,   # cuts the 25-40% losing ask bucket (29.3% WR on n=174)
+        "straddle_only":   False,
+        "low_vol_only":    False,
+        "max_tte_minutes": None,
     },
     "current_optimal": {
-        "skip_high_vol": True,
-        "skip_above":    True,
-        "min_ask":       0.40,   # combines STRADDLE + high ask — both strongest live signals
-        "straddle_only": True,
-        "low_vol_only":  False,
+        "skip_high_vol":   True,
+        "skip_above":      True,
+        "min_ask":         0.40,   # combines STRADDLE + high ask — both strongest live signals
+        "straddle_only":   True,
+        "low_vol_only":    False,
+        "max_tte_minutes": None,
+    },
+    "max_filter": {
+        "skip_high_vol":   True,
+        "skip_above":      True,
+        "min_ask":         0.40,   # STRADDLE + ASK>=40 + LOW vol — all three cuts stacked
+        "straddle_only":   True,
+        "low_vol_only":    True,
+        "max_tte_minutes": None,
+    },
+    "current_optimal_tte": {
+        "skip_high_vol":   True,
+        "skip_above":      True,
+        "min_ask":         0.40,   # STRADDLE + ASK>=40 + TTE<=7m (live data: 77% WR at 0-3m)
+        "straddle_only":   True,
+        "low_vol_only":    False,
+        "max_tte_minutes": 7.0,
     },
 }
 
@@ -174,6 +196,12 @@ def _evaluate_variant(
         return False
     if max_minutes_to_expiry is not None and (
         minutes_to_expiry is None or minutes_to_expiry > max_minutes_to_expiry
+    ):
+        return False
+    # Variant-specific TTE cap (tighter than the engine-wide cap when set)
+    variant_tte_cap = cfg.get("max_tte_minutes")
+    if variant_tte_cap is not None and (
+        minutes_to_expiry is None or minutes_to_expiry > variant_tte_cap
     ):
         return False
     if ask is not None and ask < min_entry_price:
