@@ -1,0 +1,3 @@
+timestamp_utc,total_settled,current_n,current_edge,tight_ask_n,tight_ask_edge,straddle_only_n,straddle_only_edge,straddle_lowvol_n,straddle_lowvol_edge,current_plus_ask40_n,current_plus_ask40_edge,current_optimal_n,current_optimal_edge,max_filter_n,max_filter_edge,current_optimal_tte_n,current_optimal_tte_edge
+2026-05-17T22:44:02+00:00,826,132,4.9,81,7.9,82,9.3,43,8.8,0,0.0,0,0.0,0,0.0,0,0.0
+2026-05-17T22:44:02+00:00,826,132,4.9,81,7.9,82,9.3,43,8.8,0,0.0,0,0.0,0,0.0,0,0.0
