@@ -1,29 +1,25 @@
 @echo off
 call .venv\Scripts\activate.bat
 
-REM Prevent duplicate launches via a lockfile + python-process check.
+REM Prevent duplicate launches: check directly if a python process is already
+REM running. This is more reliable than a lockfile because it queries actual
+REM OS state (no race condition with file creation).
 REM
-REM On entry:
-REM   - If no lockfile: create it, proceed.
-REM   - If lockfile exists AND a python.exe is actually running: refuse to launch.
-REM   - If lockfile exists but NO python.exe is running: stale lockfile (last bot
-REM     crashed or was killed). Delete it and proceed.
+REM We add a brief random sleep at startup so two simultaneous Task Scheduler
+REM launches don't both pass the check at the same instant.
 
-set LOCKFILE=data\bot.lock
+REM Random sleep 1-15 seconds to stagger simultaneous launches.
+set /a SLEEP_SECS=%RANDOM% %% 15 + 1
+echo Staggering startup by %SLEEP_SECS%s to avoid race with parallel launches...
+timeout /t %SLEEP_SECS% /nobreak >nul
 
-if exist %LOCKFILE% (
-    tasklist /FI "IMAGENAME eq python.exe" 2>NUL | findstr /I "python.exe" >NUL
-    if not errorlevel 1 goto refuse
-    tasklist /FI "IMAGENAME eq python3.13.exe" 2>NUL | findstr /I "python3.13.exe" >NUL
-    if not errorlevel 1 goto refuse
-    REM No python running — lockfile is stale.
-    echo %DATE% %TIME% -- stale lockfile found, no python running, removing >> data\restarts.log
-    del %LOCKFILE%
-)
+REM Check if any python is already running bot code.
+tasklist /V /FI "IMAGENAME eq python.exe" 2>NUL | findstr /I "main.py" >NUL
+if not errorlevel 1 goto refuse
+tasklist /V /FI "IMAGENAME eq python3.13.exe" 2>NUL | findstr /I "main.py" >NUL
+if not errorlevel 1 goto refuse
 
-REM Create the lockfile.
-echo %DATE% %TIME% > %LOCKFILE%
-
+REM No duplicate found — start the watchdog loop.
 :loop
 echo %DATE% %TIME% -- starting >> data\restarts.log
 python main.py --window 45
@@ -32,7 +28,7 @@ timeout /t 5 /nobreak >nul
 goto loop
 
 :refuse
-echo %DATE% %TIME% -- another bot is running, refusing to launch >> data\restarts.log
+echo %DATE% %TIME% -- another bot process detected, refusing to launch >> data\restarts.log
 echo Another bot instance is already running. Exiting.
 timeout /t 10
 exit /b 1
