@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
+import os
 import sys
 import time
 from logging.handlers import RotatingFileHandler
@@ -18,6 +19,47 @@ from feeds.kalshi import KalshiFeed
 from ui.dashboard import Dashboard, run_dashboard
 
 log = logging.getLogger(__name__)
+
+# Module-level lock file handle kept alive for the bot's lifetime.
+# Holding this handle prevents another bot instance from acquiring the lock.
+_INSTANCE_LOCK_HANDLE = None
+
+
+def acquire_instance_lock() -> bool:
+    """Acquire an exclusive OS-level lock on data/bot.lock.
+
+    Returns True on success, False if another instance already holds it.
+    The lock is automatically released when the process exits.
+    """
+    global _INSTANCE_LOCK_HANDLE
+    lock_path = Path(__file__).resolve().parent / "data" / "bot.lock"
+    lock_path.parent.mkdir(exist_ok=True)
+    try:
+        # Open in append mode so the file is created if missing but not truncated.
+        handle = open(lock_path, "a+")
+    except OSError as exc:
+        print(f"FATAL: cannot open lock file {lock_path}: {exc}", file=sys.stderr)
+        return False
+
+    try:
+        if os.name == "nt":
+            import msvcrt
+            # Lock 1 byte at offset 0. Non-blocking — raises OSError if locked.
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        handle.close()
+        return False
+
+    # Write PID for diagnostics (not used for locking — the OS lock does that).
+    handle.seek(0)
+    handle.truncate()
+    handle.write(f"{os.getpid()}\n")
+    handle.flush()
+    _INSTANCE_LOCK_HANDLE = handle  # keep alive for process lifetime
+    return True
 
 
 def parse_args() -> argparse.Namespace:
@@ -157,6 +199,12 @@ async def amain(args: argparse.Namespace) -> None:
 def main() -> None:
     args = parse_args()
     setup_logging(use_ui=not args.no_ui)
+    if not acquire_instance_lock():
+        log.error("Another bot instance is already running. Exiting.")
+        print("Another bot instance is already running. Exiting.", file=sys.stderr)
+        time.sleep(5)  # give the user a moment to see the message
+        sys.exit(2)
+    log.info("Instance lock acquired (PID=%d)", os.getpid())
     try:
         asyncio.run(amain(args))
     except KeyboardInterrupt:
