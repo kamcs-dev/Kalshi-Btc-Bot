@@ -68,6 +68,20 @@ SHADOW_VARIANTS: dict[str, dict] = {
         "straddle_only": True,
         "low_vol_only":  True,
     },
+    "current_plus_ask40": {
+        "skip_high_vol": True,
+        "skip_above":    True,
+        "min_ask":       0.40,   # cuts the 25-40% losing ask bucket (29.3% WR on n=174)
+        "straddle_only": False,
+        "low_vol_only":  False,
+    },
+    "current_optimal": {
+        "skip_high_vol": True,
+        "skip_above":    True,
+        "min_ask":       0.40,   # combines STRADDLE + high ask — both strongest live signals
+        "straddle_only": True,
+        "low_vol_only":  False,
+    },
 }
 
 SKIPPED_FIELDS = [

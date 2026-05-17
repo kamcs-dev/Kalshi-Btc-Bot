@@ -43,8 +43,9 @@ CSV_FIELDS = [
     # P2: 6 new dimension columns
     "bracket_depth", "spread_pp", "momentum_bucket",
     "hour_of_day_utc", "day_of_week", "is_closest_expiry",
-    # P4: 4 variant pass/fail booleans
+    # P4: 4 original + 2 new variant pass/fail booleans
     "passed_current", "passed_tight_ask", "passed_straddle_only", "passed_straddle_lowvol",
+    "passed_current_plus_ask40", "passed_current_optimal",
     # Settlement outcome (4 columns, filled at settlement time)
     "kalshi_result", "kalshi_settlement_price",
     "would_have_won", "would_have_pnl",
@@ -81,6 +82,8 @@ class _PendingShadow:
     passed_tight_ask: bool
     passed_straddle_only: bool
     passed_straddle_lowvol: bool
+    passed_current_plus_ask40: bool
+    passed_current_optimal: bool
     # Internal
     expiry_time: Optional[float]
 
@@ -89,13 +92,39 @@ class ShadowLogger:
     def __init__(self, log_file: Path) -> None:
         self.log_file = log_file
         self._pending: List[_PendingShadow] = []
-        self._ensure_csv()
+        self._ensure_csvs()
 
-    def _ensure_csv(self) -> None:
-        self.log_file.parent.mkdir(parents=True, exist_ok=True)
-        if not self.log_file.exists() or self.log_file.stat().st_size == 0:
-            with self.log_file.open("w", newline="") as f:
+    def _ensure_csvs(self) -> None:
+        path = self.log_file
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if not path.exists() or path.stat().st_size == 0:
+            with path.open("w", newline="") as f:
                 csv.DictWriter(f, fieldnames=CSV_FIELDS).writeheader()
+            return
+
+        with path.open("r", newline="") as f:
+            first_line = f.readline().strip()
+        existing_header = first_line.split(",")
+        if existing_header == CSV_FIELDS:
+            return  # already up to date
+
+        if set(CSV_FIELDS) > set(existing_header):
+            with path.open("r", newline="") as f:
+                reader = csv.DictReader(f)
+                old_rows = list(reader)
+            with path.open("w", newline="") as f:
+                writer = csv.DictWriter(f, fieldnames=CSV_FIELDS)
+                writer.writeheader()
+                for row in old_rows:
+                    for col in CSV_FIELDS:
+                        row.setdefault(col, "")
+                    writer.writerow(row)
+            log.info(
+                "shadow_signals.csv: migrated schema (added %d new columns)",
+                len(CSV_FIELDS) - len(existing_header),
+            )
+        else:
+            log.warning("shadow_signals.csv has unexpected schema; not migrating")
 
     def record(
         self,
@@ -158,10 +187,12 @@ class ShadowLogger:
 
         # P4: extract variant pass/fail booleans
         vr = variant_results or {}
-        passed_current       = vr.get("current",        False)
-        passed_tight_ask     = vr.get("tight_ask",      False)
-        passed_straddle_only = vr.get("straddle_only",  False)
-        passed_straddle_lowvol = vr.get("straddle_lowvol", False)
+        passed_current            = vr.get("current",             False)
+        passed_tight_ask          = vr.get("tight_ask",           False)
+        passed_straddle_only      = vr.get("straddle_only",       False)
+        passed_straddle_lowvol    = vr.get("straddle_lowvol",     False)
+        passed_current_plus_ask40 = vr.get("current_plus_ask40",  False)
+        passed_current_optimal    = vr.get("current_optimal",     False)
 
         self._pending.append(_PendingShadow(
             timestamp=time.time(),
@@ -190,6 +221,8 @@ class ShadowLogger:
             passed_tight_ask=passed_tight_ask,
             passed_straddle_only=passed_straddle_only,
             passed_straddle_lowvol=passed_straddle_lowvol,
+            passed_current_plus_ask40=passed_current_plus_ask40,
+            passed_current_optimal=passed_current_optimal,
             expiry_time=expiry_time,
         ))
         log.debug(
@@ -303,8 +336,10 @@ class ShadowLogger:
             "passed_current":           "TRUE" if ps.passed_current else "FALSE",
             "passed_tight_ask":         "TRUE" if ps.passed_tight_ask else "FALSE",
             "passed_straddle_only":     "TRUE" if ps.passed_straddle_only else "FALSE",
-            "passed_straddle_lowvol":   "TRUE" if ps.passed_straddle_lowvol else "FALSE",
-            "kalshi_result":            kalshi_result.upper() if kalshi_result else "",
+            "passed_straddle_lowvol":     "TRUE" if ps.passed_straddle_lowvol     else "FALSE",
+            "passed_current_plus_ask40":  "TRUE" if ps.passed_current_plus_ask40  else "FALSE",
+            "passed_current_optimal":     "TRUE" if ps.passed_current_optimal     else "FALSE",
+            "kalshi_result":              kalshi_result.upper() if kalshi_result else "",
             "kalshi_settlement_price":  f"{kalshi_price:.2f}" if kalshi_price is not None else "",
             "would_have_won":           would_have_won_str,
             "would_have_pnl":           would_have_pnl_str,

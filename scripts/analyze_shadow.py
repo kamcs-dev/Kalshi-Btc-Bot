@@ -62,10 +62,12 @@ def parse_row(row: dict) -> Optional[dict]:
             "hour_of_day_utc":  int(hour_raw) if hour_raw else None,
             "day_of_week":      int(dow_raw) if dow_raw else None,
             "is_closest_expiry": row.get("is_closest_expiry", "").strip().upper() == "TRUE",
-            "passed_current":       row.get("passed_current", "").strip().upper() == "TRUE",
-            "passed_tight_ask":     row.get("passed_tight_ask", "").strip().upper() == "TRUE",
-            "passed_straddle_only": row.get("passed_straddle_only", "").strip().upper() == "TRUE",
-            "passed_straddle_lowvol": row.get("passed_straddle_lowvol", "").strip().upper() == "TRUE",
+            "passed_current":             row.get("passed_current", "").strip().upper() == "TRUE",
+            "passed_tight_ask":           row.get("passed_tight_ask", "").strip().upper() == "TRUE",
+            "passed_straddle_only":       row.get("passed_straddle_only", "").strip().upper() == "TRUE",
+            "passed_straddle_lowvol":     row.get("passed_straddle_lowvol", "").strip().upper() == "TRUE",
+            "passed_current_plus_ask40":  row.get("passed_current_plus_ask40", "").strip().upper() == "TRUE",
+            "passed_current_optimal":     row.get("passed_current_optimal", "").strip().upper() == "TRUE",
         }
     except (KeyError, ValueError):
         return None
@@ -89,7 +91,7 @@ def bucket_stats(rows: list[dict]) -> tuple[int, int, float, float]:
 def print_bucket(label: str, rows: list[dict]) -> None:
     n, wins, wr, edge = bucket_stats(rows)
     if n < MIN_BUCKET_N:
-        print(f"  {label:<22}  (n={n} — too small)")
+        print(f"  {label:<22}  (n={n} - too small)")
     else:
         print(f"  {label:<22}  {wins}/{n} ({wr:.1f}%)  edge={edge:+.1f}pp")
 
@@ -240,25 +242,32 @@ def main() -> None:
         print()
 
     # ──────── v2: filter variant comparison ────────
-    rows_with_variants = [r for r in rows_all if r.get("passed_current") or r.get("passed_tight_ask")
-                          or r.get("passed_straddle_only") or r.get("passed_straddle_lowvol")]
-    # Detect if any variant data is present (v1 rows have all False by default — skip if all zero)
+    _all_variant_fields = [
+        "passed_current", "passed_tight_ask",
+        "passed_straddle_only", "passed_straddle_lowvol",
+        "passed_current_plus_ask40", "passed_current_optimal",
+    ]
     any_variant_data = any(
-        r.get("passed_current") or r.get("passed_tight_ask")
-        or r.get("passed_straddle_only") or r.get("passed_straddle_lowvol")
+        any(r.get(f) for f in _all_variant_fields)
         for r in rows_all
     )
     if any_variant_data:
         print("  BY FILTER VARIANT (forward-test parallel configurations)")
         variant_buckets = [
-            ("current",         "passed_current"),
-            ("tight_ask",       "passed_tight_ask"),
-            ("straddle_only",   "passed_straddle_only"),
-            ("straddle_lowvol", "passed_straddle_lowvol"),
+            ("current",              "passed_current"),
+            ("tight_ask",            "passed_tight_ask"),
+            ("straddle_only",        "passed_straddle_only"),
+            ("straddle_lowvol",      "passed_straddle_lowvol"),
+            ("current_plus_ask40",   "passed_current_plus_ask40"),
+            ("current_optimal",      "passed_current_optimal"),
         ]
         for label, field in variant_buckets:
             bucket = [r for r in rows_all if r.get(field)]
-            print_bucket(label, bucket)
+            n_bucket = len(bucket)
+            if n_bucket == 0 and field in ("passed_current_plus_ask40", "passed_current_optimal"):
+                print(f"  {label:<22}  (n=0 - newly added variant, sample grows forward)")
+            else:
+                print_bucket(label, bucket)
         print()
 
     print(sep)
