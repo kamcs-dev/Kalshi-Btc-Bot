@@ -296,20 +296,23 @@ class KalshiFeed:
     async def _refresh_markets(self) -> None:
         """Additive discovery: merge new markets in, evict only confirmed-expired ones.
 
-        Replaces the old full-replacement approach which caused valid markets to
-        vanish when the Kalshi API returned inconsistent pagination results.
-        Strategy:
-          1. Walk up to 10 pages per series; upsert every market found.
-          2. After the fetch, remove markets whose expiration has passed — these
-             are definitively closed and will never trade again.
-          3. Markets not returned by this pass but not yet expired are kept as-is;
-             they may reappear on the next discovery cycle.
-        """
-        try:
-            log.info("Kalshi: running full market discovery")
-            seen_this_pass: set[str] = set()
-            newly_added: list[str] = []
+        Build-then-swap: all fetching happens into a local dict; self.markets is
+        only replaced on clean completion. Any exception leaves self.markets intact.
 
+        _last_refresh is bumped at the START so that _refresh_prices runs on the
+        next cycle even if we fail mid-way — this keeps existing market quotes
+        fresh instead of letting them go stale while discovery retries.
+        """
+        n_before = len(self.markets)
+        log.info("_refresh_markets: starting (%d markets currently)", n_before)
+        # Bump now so _refresh_prices can run on the next cycle even on failure.
+        self._last_refresh = time.time()
+
+        # Start from a copy — all modifications go into new_markets until success.
+        new_markets: Dict[str, KalshiMarket] = dict(self.markets)
+        newly_added: list[str] = []
+
+        try:
             for series in self.series:
                 cursor = ""
                 for _ in range(10):
@@ -320,30 +323,37 @@ class KalshiFeed:
                             continue
                         # Preserve last_updated from existing entry so the staleness
                         # check in active_markets reflects the last real price update.
-                        if m.ticker in self.markets:
-                            m.last_updated = self.markets[m.ticker].last_updated
+                        if m.ticker in new_markets:
+                            m.last_updated = new_markets[m.ticker].last_updated
                         else:
                             newly_added.append(m.ticker)
-                        self.markets[m.ticker] = m
-                        seen_this_pass.add(m.ticker)
+                        new_markets[m.ticker] = m
                     if not cursor:
                         break
 
             # Evict markets whose expiration is confirmed in the past.
             now = datetime.now(timezone.utc)
             expired = [
-                ticker for ticker, m in self.markets.items()
+                ticker for ticker, m in new_markets.items()
                 if m.expiration is not None and m.expiration <= now
             ]
             for ticker in expired:
-                del self.markets[ticker]
+                del new_markets[ticker]
 
+            # All pages fetched cleanly — commit the new dict.
+            self.markets = new_markets
             if newly_added:
                 log.info("New contracts discovered: %s", newly_added)
-            log.info("Kalshi: discovery complete")
-            self._last_refresh = time.time()
+            log.info("_refresh_markets: completed (%d markets)", len(self.markets))
+
         except Exception as exc:
-            log.exception("_refresh_markets crashed: %s", exc)
+            # self.markets is untouched (new_markets was local-only).
+            # _last_refresh was already bumped above so _refresh_prices will run
+            # next cycle to keep existing quotes from going stale.
+            log.warning(
+                "_refresh_markets failed (%s: %s) — retaining %d existing markets",
+                type(exc).__name__, exc, n_before,
+            )
 
     async def fetch_market_status(self, ticker: str) -> Optional[dict]:
         """Return settlement info for one market from the public Kalshi API.

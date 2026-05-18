@@ -123,6 +123,7 @@ async def status_loop(
     simulator: Simulator,
 ) -> None:
     """Periodic heartbeat so --no-ui runs show liveness in the log."""
+    empty_markets_streak = 0
     while True:
         await asyncio.sleep(30.0)
         price = binance.current_price
@@ -131,6 +132,23 @@ async def status_loop(
             "Heartbeat: btc=$%.2f  active_markets=%d  signals=%d  pnl=$%.2f",
             price or 0.0, active, simulator.total_signals, simulator.cumulative_pnl,
         )
+        if active == 0:
+            empty_markets_streak += 1
+            log.warning(
+                "active_markets=0 (streak=%d/6 — exits at 6 for clean restart)",
+                empty_markets_streak,
+            )
+            if empty_markets_streak >= 6:
+                log.critical(
+                    "Markets dict empty for 3 minutes (%d consecutive empty heartbeats)"
+                    " — exiting for clean restart",
+                    empty_markets_streak,
+                )
+                os._exit(1)
+        else:
+            if empty_markets_streak > 0:
+                log.info("active_markets recovered (streak was %d)", empty_markets_streak)
+            empty_markets_streak = 0
 
 
 async def amain(args: argparse.Namespace) -> None:
