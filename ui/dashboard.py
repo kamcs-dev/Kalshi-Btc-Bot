@@ -226,7 +226,7 @@ class TraderApp(App):
                 "Time", "Range", "Ask%", "Result", "P&L"
             )
             self.query_one("#paper-trades-table", DataTable).add_columns(
-                "Time", "Range", "Out", "Δ", "BTC", "Ask%", "Fees", "P&L"
+                "Time", "Range", "Ask%", "Result", "P&L"
             )
         else:
             self.query_one("#trades-table", DataTable).add_columns(
@@ -457,9 +457,9 @@ class TraderApp(App):
                 for row in live_settled[:Dashboard.MAX_SIGNAL_ROWS]:
                     ts_raw = row.get("timestamp", "")
                     try:
-                        ts = time.strftime("%H:%M:%S", time.localtime(float(ts_raw)))
+                        ts = time.strftime("%H:%M", time.localtime(float(ts_raw)))
                     except (ValueError, TypeError):
-                        ts = str(ts_raw)[:8]
+                        ts = str(ts_raw)[:5]
                     rng = _ticker_range(row.get("ticker", ""))
                     result_raw = (row.get("result") or "").upper()
                     result_cell = Text(
@@ -496,9 +496,9 @@ class TraderApp(App):
             if not recent:
                 paper_tbl.add_row(
                     "--", Text("No resolved trades yet", style="#565f89"),
-                    "", "", "", "", "", "",
+                    "", "", "",
                 )
-            self._render_paper_rows(paper_tbl, recent)
+            self._render_paper_rows(paper_tbl, recent, compact=True)
 
         else:
             # Paper-only mode — unchanged behavior
@@ -597,19 +597,45 @@ class TraderApp(App):
             st.append(f"${pnl:+,.2f}", style=pnl_col)
             self.query_one("#footer-status", Static).update(st)
 
-    def _render_paper_rows(self, tbl: DataTable, recent: list) -> None:
-        """Write paper trade rows into tbl (shared by paper-only and live-mode paper panel)."""
+    def _render_paper_rows(self, tbl: DataTable, recent: list, compact: bool = False) -> None:
+        """Write paper trade rows into tbl.
+
+        compact=True: 5-column layout for the side-by-side live/paper view.
+        compact=False: full 8-column layout for the paper-only full-width view.
+        """
+        fmt = "%H:%M" if compact else "%H:%M:%S"
         for trade in recent:
             sig = trade.signal
-            ts  = time.strftime("%H:%M:%S", time.localtime(sig.timestamp))
+            ts  = time.strftime(fmt, time.localtime(sig.timestamp))
+            rng = f"${sig.floor:,.0f}-${sig.ceiling:,.0f}"
 
+            if compact:
+                if getattr(trade, "voided", False):
+                    tbl.add_row(
+                        ts, rng,
+                        f"{trade.simulated_entry * 100:.0f}%",
+                        Text("VOID", style="#e0af68"),
+                        Text("$0.00", style="#565f89"),
+                    )
+                    continue
+                outcome = Text("YES" if trade.resolved else "NO",
+                               style="#9ece6a" if trade.resolved else "#f7768e")
+                pnl_sty = "#9ece6a" if trade.simulated_pnl >= 0 else "#f7768e"
+                tbl.add_row(
+                    ts, rng,
+                    f"{trade.simulated_entry * 100:.0f}%",
+                    outcome,
+                    Text(f"${trade.simulated_pnl:+.2f}", style=pnl_sty),
+                )
+                continue
+
+            # Full 8-column layout (paper-only mode)
             if getattr(trade, "voided", False):
                 outcome    = Text("VOID", style="#e0af68")
                 delta_cell = Text(" ", style="#565f89")
                 btc_col    = f"{trade.resolved_btc_price:,.0f}" if trade.resolved_btc_price else "--"
                 tbl.add_row(
-                    ts,
-                    f"${sig.floor:,.0f}-${sig.ceiling:,.0f}",
+                    ts, rng,
                     outcome, delta_cell,
                     btc_col,
                     f"{trade.simulated_entry * 100:.0f}%",
@@ -636,8 +662,7 @@ class TraderApp(App):
 
             pnl_sty = "#9ece6a" if trade.simulated_pnl >= 0 else "#f7768e"
             tbl.add_row(
-                ts,
-                f"${sig.floor:,.0f}-${sig.ceiling:,.0f}",
+                ts, rng,
                 outcome, delta_cell,
                 f"{trade.resolved_btc_price:,.0f}",
                 f"{trade.simulated_entry * 100:.0f}%",
