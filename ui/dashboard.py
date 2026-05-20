@@ -2,17 +2,58 @@
 from __future__ import annotations
 
 import asyncio
+import csv
+import re
 import time
+from pathlib import Path
 
 from rich.text import Text
 from textual.app import App, ComposeResult
+from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.widgets import DataTable, Static
-from textual.containers import VerticalScroll
 
 from engine.arbitrage import ArbitrageEngine, bracket_implied_prob
 from engine.simulator import Simulator, BOUNDARY_FLIP_ENABLED
 from feeds.binance import BinancePriceFeed
 from feeds.kalshi import KalshiFeed
+
+
+def _ticker_range(ticker: str) -> str:
+    """Extract '$floor-$ceiling' from a KXBTC/KXETH ticker (assumes $100-wide bracket)."""
+    m = re.search(r"-[BT]([\d.]+)$", ticker)
+    if m:
+        try:
+            floor = float(m.group(1))
+            return f"${floor:,.0f}-${floor+100:,.0f}"
+        except ValueError:
+            pass
+    return ticker[-12:] if len(ticker) > 12 else ticker
+
+
+def _read_live_settled(path: Path) -> list[dict]:
+    """Return SETTLED rows from live_trades.csv, newest first.
+
+    Merges price_cents from the matching PLACED row so ask% is available.
+    """
+    if not path.exists():
+        return []
+    try:
+        placed: dict[str, dict] = {}
+        settled: list[dict] = []
+        with path.open(newline="", encoding="utf-8", errors="replace") as f:
+            for row in csv.DictReader(f):
+                evt = row.get("event_type", "")
+                if evt == "PLACED":
+                    placed[row.get("ticker", "")] = row
+                elif evt == "SETTLED":
+                    ticker = row.get("ticker", "")
+                    merged = dict(row)
+                    if ticker in placed:
+                        merged["price_cents"] = placed[ticker].get("price_cents", "")
+                    settled.append(merged)
+        return settled[::-1]
+    except OSError:
+        return []
 
 
 class Dashboard:
@@ -30,6 +71,7 @@ class Dashboard:
         threshold: float,
         window_seconds: int,
         starting_balance: float = 100.0,
+        live_trader=None,
     ):
         self.binance = binance
         self.kalshi = kalshi
@@ -38,6 +80,7 @@ class Dashboard:
         self.threshold = threshold
         self.window_seconds = window_seconds
         self.starting_balance = starting_balance
+        self.live_trader = live_trader  # None in paper mode; LiveTrader when LIVE_TRADING=true
         self.started_at = time.time()
         self._last_btc_price = None
         self._last_momentum = None
@@ -100,6 +143,47 @@ class TraderApp(App):
         text-align: left;
         content-align: left middle;
     }
+    /* live-mode widgets (only rendered when LIVE_TRADING=true) */
+    #trades-container {
+        height: auto;
+    }
+    #live-side, #paper-side {
+        width: 1fr;
+        height: auto;
+    }
+    #live-trades-title, #paper-trades-title {
+        height: 1;
+        padding: 0 0;
+    }
+    #live-trades-table {
+        height: auto;
+        border: solid $error;
+    }
+    #paper-trades-table {
+        height: auto;
+        border: solid $warning;
+    }
+    #equity-container {
+        height: 3;
+    }
+    #live-footer-equity {
+        width: 1fr;
+        height: 3;
+        background: $panel;
+        border: solid $error;
+        padding: 0 2;
+        text-align: left;
+        content-align: left middle;
+    }
+    #paper-footer-equity {
+        width: 1fr;
+        height: 3;
+        background: $panel;
+        border: solid $primary;
+        padding: 0 2;
+        text-align: left;
+        content-align: left middle;
+    }
     """
 
     BINDINGS = [("q", "quit", "Quit")]
@@ -113,9 +197,21 @@ class TraderApp(App):
         yield DataTable(id="atm-table", cursor_type="none")
         yield Static("", id="markets-title")
         yield DataTable(id="markets-table", cursor_type="none")
-        yield Static("", id="trades-title")
-        yield DataTable(id="trades-table", cursor_type="none")
-        yield Static("", id="footer-equity", markup=False)
+        if self._d.live_trader is not None:
+            with Horizontal(id="trades-container"):
+                with Vertical(id="live-side"):
+                    yield Static("", id="live-trades-title")
+                    yield DataTable(id="live-trades-table", cursor_type="none")
+                with Vertical(id="paper-side"):
+                    yield Static("", id="paper-trades-title")
+                    yield DataTable(id="paper-trades-table", cursor_type="none")
+            with Horizontal(id="equity-container"):
+                yield Static("", id="live-footer-equity", markup=False)
+                yield Static("", id="paper-footer-equity", markup=False)
+        else:
+            yield Static("", id="trades-title")
+            yield DataTable(id="trades-table", cursor_type="none")
+            yield Static("", id="footer-equity", markup=False)
         yield Static("", id="footer-status", markup=False)
 
     def on_mount(self) -> None:
@@ -125,9 +221,17 @@ class TraderApp(App):
         self.query_one("#markets-table", DataTable).add_columns(
             "MK", "Range", "D", "Bar", "Mkt%", "Impl%", "Div%"
         )
-        self.query_one("#trades-table", DataTable).add_columns(
-            "Time", "Range", "Out", "Δ", "BTC", "Ask%", "Fees", "P&L"
-        )
+        if self._d.live_trader is not None:
+            self.query_one("#live-trades-table", DataTable).add_columns(
+                "Time", "Range", "Ask%", "Result", "P&L"
+            )
+            self.query_one("#paper-trades-table", DataTable).add_columns(
+                "Time", "Range", "Out", "Δ", "BTC", "Ask%", "Fees", "P&L"
+            )
+        else:
+            self.query_one("#trades-table", DataTable).add_columns(
+                "Time", "Range", "Out", "Δ", "BTC", "Ask%", "Fees", "P&L"
+            )
         self.set_interval(2.0, self.refresh_data)
 
     async def refresh_data(self) -> None:  # noqa: C901
@@ -184,14 +288,31 @@ class TraderApp(App):
             else "[#9ece6a]kalshi[/]"
         )
 
+        lt = d.live_trader
+        if lt is not None:
+            title_str = "[bold #f7768e]  Kalshi BTC LIVE TRADER[/]"
+            bal = lt.current_balance
+            eq_str = f"${bal:,.2f}" if bal is not None else "$--.-"
+            pnl_today = lt.risk.realized_pnl
+            pnl_col = "#9ece6a" if pnl_today >= 0 else "#f7768e"
+            live_suffix = (
+                f"   [#565f89]|[/]  "
+                f"[#565f89]Equity[/] [bold]{eq_str}[/]   "
+                f"[#565f89]P&L Today[/] [{pnl_col}]{pnl_today:+.2f}[/]"
+            )
+        else:
+            title_str = "[bold #c0caf5]  Kalshi BTC Paper Trader[/]"
+            live_suffix = ""
+
         self.query_one("#header-bar", Static).update(
-            f"[bold #c0caf5]  Kalshi BTC Paper Trader[/]  "
+            f"{title_str}  "
             f"[#565f89]threshold={d.threshold:.0%}  window={d.window_seconds}s[/]\n"
             f"  [#565f89]BTC/USDT[/]  [bold #e0af68]{price_str}[/]   "
             f"[#565f89]{d.binance.source} WS:[/] {ws_m}   "
             f"[#565f89]{d.window_seconds}s momentum[/] {mom_str} {arrow_m}\n"
             f"  [#565f89]Next expiry[/]  {expiry_m}   "
             f"[#565f89]settle:[/] {settle_str}"
+            + live_suffix
         )
 
         # ── ATM bracket analysis ──────────────────────────────────────
@@ -314,21 +435,170 @@ class TraderApp(App):
                 )
 
         # ── resolved trades ───────────────────────────────────────────
-        pending_count = len(d.simulator.pending)
-        self.query_one("#trades-title", Static).update(
-            f"  [bold #bb9af7]RESOLVED TRADES[/]  "
-            f"[#565f89]({d.simulator.total_resolved} resolved"
-            + (f"  {pending_count} pending" if pending_count else "")
-            + "[/])"
-        )
-        trades_tbl = self.query_one("#trades-table", DataTable)
-        trades_tbl.clear()
-        recent = list(d.simulator.recent)[::-1][:Dashboard.MAX_SIGNAL_ROWS]
-        if not recent:
-            trades_tbl.add_row(
-                "--", Text("No resolved trades yet", style="#565f89"),
-                "", "", "", "", "", "",
+        if d.live_trader is not None:
+            lt = d.live_trader
+            live_settled = _read_live_settled(lt._live_log_file)
+
+            # Live trades panel (left)
+            n_live_open = len(lt.positions)
+            self.query_one("#live-trades-title", Static).update(
+                f"  [bold #f7768e]LIVE TRADES[/]  "
+                f"[#565f89]({len(live_settled)} settled"
+                + (f"  {n_live_open} open" if n_live_open else "")
+                + "[/])"
             )
+            live_tbl = self.query_one("#live-trades-table", DataTable)
+            live_tbl.clear()
+            if not live_settled:
+                live_tbl.add_row(
+                    "--", Text("No live trades yet", style="#565f89"), "", "", ""
+                )
+            else:
+                for row in live_settled[:Dashboard.MAX_SIGNAL_ROWS]:
+                    ts_raw = row.get("timestamp", "")
+                    try:
+                        ts = time.strftime("%H:%M:%S", time.localtime(float(ts_raw)))
+                    except (ValueError, TypeError):
+                        ts = str(ts_raw)[:8]
+                    rng = _ticker_range(row.get("ticker", ""))
+                    result_raw = (row.get("result") or "").upper()
+                    result_cell = Text(
+                        result_raw or "--",
+                        style="#9ece6a" if result_raw == "YES" else "#f7768e",
+                    )
+                    pc_raw = row.get("price_cents", "")
+                    try:
+                        ask_pct = f"{int(pc_raw)}%"
+                    except (ValueError, TypeError):
+                        ask_pct = "--"
+                    pnl_raw = row.get("pnl_usd", "")
+                    try:
+                        pnl_val = float(pnl_raw)
+                        pnl_cell = Text(
+                            f"${pnl_val:+.2f}",
+                            style="#9ece6a" if pnl_val >= 0 else "#f7768e",
+                        )
+                    except (ValueError, TypeError):
+                        pnl_cell = Text("--", style="#565f89")
+                    live_tbl.add_row(ts, rng, ask_pct, result_cell, pnl_cell)
+
+            # Paper trades panel (right)
+            pending_count = len(d.simulator.pending)
+            self.query_one("#paper-trades-title", Static).update(
+                f"  [bold #bb9af7]PAPER TRADES[/]  "
+                f"[#565f89]({d.simulator.total_resolved} resolved"
+                + (f"  {pending_count} pending" if pending_count else "")
+                + "[/])"
+            )
+            paper_tbl = self.query_one("#paper-trades-table", DataTable)
+            paper_tbl.clear()
+            recent = list(d.simulator.recent)[::-1][:Dashboard.MAX_SIGNAL_ROWS]
+            if not recent:
+                paper_tbl.add_row(
+                    "--", Text("No resolved trades yet", style="#565f89"),
+                    "", "", "", "", "", "",
+                )
+            self._render_paper_rows(paper_tbl, recent)
+
+        else:
+            # Paper-only mode — unchanged behavior
+            pending_count = len(d.simulator.pending)
+            self.query_one("#trades-title", Static).update(
+                f"  [bold #bb9af7]RESOLVED TRADES[/]  "
+                f"[#565f89]({d.simulator.total_resolved} resolved"
+                + (f"  {pending_count} pending" if pending_count else "")
+                + "[/])"
+            )
+            trades_tbl = self.query_one("#trades-table", DataTable)
+            trades_tbl.clear()
+            recent = list(d.simulator.recent)[::-1][:Dashboard.MAX_SIGNAL_ROWS]
+            if not recent:
+                trades_tbl.add_row(
+                    "--", Text("No resolved trades yet", style="#565f89"),
+                    "", "", "", "", "", "",
+                )
+            self._render_paper_rows(trades_tbl, recent)
+
+        # ── footer ────────────────────────────────────────────────────
+        uptime  = int(time.time() - d.started_at)
+        h, rem  = divmod(uptime, 3600)
+        m_up, s = divmod(rem, 60)
+        k_state = "live" if d.kalshi.connected else (d.kalshi.last_error or "connecting...")
+        k_sty   = "#9ece6a" if d.kalshi.connected else "#e0af68"
+        pnl     = d.simulator.cumulative_pnl
+        pnl_col = "#9ece6a" if pnl >= 0 else "#f7768e"
+
+        pending  = list(d.simulator.pending)
+        deployed = sum(pt.trade_size for pt in pending)
+        n_open   = len(pending)
+        equity   = d.simulator.balance + deployed
+        diff     = equity - d.simulator.starting_balance
+        pct      = (diff / d.simulator.starting_balance * 100) if d.simulator.starting_balance else 0.0
+        bal_col  = "#9ece6a" if diff > 0 else ("#f7768e" if diff < 0 else "#c0caf5")
+
+        if d.live_trader is not None:
+            lt = d.live_trader
+            bal = lt.current_balance
+            eq_str = f"${bal:,.2f}" if bal is not None else "$--.-"
+            pnl_today = lt.risk.realized_pnl
+            lt_pnl_col = "#9ece6a" if pnl_today >= 0 else "#f7768e"
+            n_live_open = len(lt.positions)
+            deployed_live = sum(p.trade_size_usd for p in lt.positions)
+
+            live_eq = Text(no_wrap=True, justify="left")
+            live_eq.append("  Live Balance: ", style="#565f89")
+            live_eq.append(eq_str)
+            live_eq.append("  P&L Today: ", style="#565f89")
+            live_eq.append(f"{pnl_today:+.2f}", style=lt_pnl_col)
+            if n_live_open:
+                live_eq.append(f"  (${deployed_live:.2f} in {n_live_open} open)", style="#565f89")
+            self.query_one("#live-footer-equity", Static).update(live_eq)
+
+            paper_eq = Text(no_wrap=True, justify="left")
+            paper_eq.append("  Paper Equity: ", style="#565f89")
+            paper_eq.append(f"${d.simulator.starting_balance:,.2f} -> ")
+            paper_eq.append(f"${equity:,.2f}  [{diff:+,.2f} | {pct:+.2f}%]", style=bal_col)
+            if n_open:
+                paper_eq.append(f"  (${deployed:,.2f} in {n_open} open)", style="#565f89")
+            self.query_one("#paper-footer-equity", Static).update(paper_eq)
+
+            st = Text(no_wrap=True, justify="left")
+            st.append("  uptime ", style="#565f89")
+            st.append(f"{h:02d}:{m_up:02d}:{s:02d}")
+            st.append("  |  kalshi: ", style="#565f89")
+            st.append(k_state, style=k_sty)
+            st.append("  |  signals: ", style="#565f89")
+            st.append(str(d.simulator.total_signals))
+            st.append("  |  paper P&L: ", style="#565f89")
+            st.append(f"${pnl:+,.2f}", style=pnl_col)
+            st.append("  |  live P&L today: ", style="#565f89")
+            st.append(f"{pnl_today:+.2f}", style=lt_pnl_col)
+            self.query_one("#footer-status", Static).update(st)
+
+        else:
+            eq = Text(no_wrap=True, justify="left")
+            eq.append("  Paper Equity: ", style="#565f89")
+            eq.append(f"${d.simulator.starting_balance:,.2f} → ")
+            eq.append(f"${equity:,.2f}  [{diff:+,.2f} | {pct:+.2f}%]", style=bal_col)
+            if n_open:
+                eq.append(f"  (${deployed:,.2f} in {n_open} open)", style="#565f89")
+            self.query_one("#footer-equity", Static).update(eq)
+
+            st = Text(no_wrap=True, justify="left")
+            st.append("  uptime ", style="#565f89")
+            st.append(f"{h:02d}:{m_up:02d}:{s:02d}")
+            st.append("  |  kalshi: ", style="#565f89")
+            st.append(k_state, style=k_sty)
+            st.append("  |  fees=", style="#565f89")
+            st.append(f"${d.simulator.total_fees:.2f}")
+            st.append("  |  signals: ", style="#565f89")
+            st.append(str(d.simulator.total_signals))
+            st.append("  |  P&L: ", style="#565f89")
+            st.append(f"${pnl:+,.2f}", style=pnl_col)
+            self.query_one("#footer-status", Static).update(st)
+
+    def _render_paper_rows(self, tbl: DataTable, recent: list) -> None:
+        """Write paper trade rows into tbl (shared by paper-only and live-mode paper panel)."""
         for trade in recent:
             sig = trade.signal
             ts  = time.strftime("%H:%M:%S", time.localtime(sig.timestamp))
@@ -337,7 +607,7 @@ class TraderApp(App):
                 outcome    = Text("VOID", style="#e0af68")
                 delta_cell = Text(" ", style="#565f89")
                 btc_col    = f"{trade.resolved_btc_price:,.0f}" if trade.resolved_btc_price else "--"
-                trades_tbl.add_row(
+                tbl.add_row(
                     ts,
                     f"${sig.floor:,.0f}-${sig.ceiling:,.0f}",
                     outcome, delta_cell,
@@ -360,12 +630,12 @@ class TraderApp(App):
                 elif disagreement <= 50:
                     delta_cell = Text("Δ", style="#e0af68")
                 else:
-                    delta_cell = Text("‼", style="#f7768e")
+                    delta_cell = Text("!", style="#f7768e")
             else:
                 delta_cell = Text(" ", style="#565f89")
 
             pnl_sty = "#9ece6a" if trade.simulated_pnl >= 0 else "#f7768e"
-            trades_tbl.add_row(
+            tbl.add_row(
                 ts,
                 f"${sig.floor:,.0f}-${sig.ceiling:,.0f}",
                 outcome, delta_cell,
@@ -374,43 +644,6 @@ class TraderApp(App):
                 f"${trade.fees:.2f}",
                 Text(f"{trade.simulated_pnl:+.2f}", style=pnl_sty),
             )
-
-        # ── footer ────────────────────────────────────────────────────
-        pending  = list(d.simulator.pending)
-        deployed = sum(pt.trade_size for pt in pending)
-        n_open   = len(pending)
-        equity   = d.simulator.balance + deployed
-        diff     = equity - d.simulator.starting_balance
-        pct      = (diff / d.simulator.starting_balance * 100) if d.simulator.starting_balance else 0.0
-        bal_col  = "#9ece6a" if diff > 0 else ("#f7768e" if diff < 0 else "#c0caf5")
-        uptime   = int(time.time() - d.started_at)
-        h, rem   = divmod(uptime, 3600)
-        m_up, s  = divmod(rem, 60)
-        k_state  = "live" if d.kalshi.connected else (d.kalshi.last_error or "connecting...")
-        k_sty    = "#9ece6a" if d.kalshi.connected else "#e0af68"
-        pnl      = d.simulator.cumulative_pnl
-        pnl_col  = "#9ece6a" if pnl >= 0 else "#f7768e"
-
-        eq = Text(no_wrap=True, justify="left")
-        eq.append("  Paper Equity: ", style="#565f89")
-        eq.append(f"${d.simulator.starting_balance:,.2f} → ")
-        eq.append(f"${equity:,.2f}  [{diff:+,.2f} | {pct:+.2f}%]", style=bal_col)
-        if n_open:
-            eq.append(f"  (${deployed:,.2f} in {n_open} open)", style="#565f89")
-        self.query_one("#footer-equity", Static).update(eq)
-
-        st = Text(no_wrap=True, justify="left")
-        st.append("  uptime ", style="#565f89")
-        st.append(f"{h:02d}:{m_up:02d}:{s:02d}")
-        st.append("  |  kalshi: ", style="#565f89")
-        st.append(k_state, style=k_sty)
-        st.append("  |  fees=", style="#565f89")
-        st.append(f"${d.simulator.total_fees:.2f}")
-        st.append("  |  signals: ", style="#565f89")
-        st.append(str(d.simulator.total_signals))
-        st.append("  |  P&L: ", style="#565f89")
-        st.append(f"${pnl:+,.2f}", style=pnl_col)
-        self.query_one("#footer-status", Static).update(st)
 
 
 async def run_dashboard(dashboard: Dashboard) -> None:
