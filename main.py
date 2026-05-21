@@ -196,8 +196,9 @@ async def amain(args: argparse.Namespace) -> None:
     ]
     if live_trader is not None:
         tasks.append(asyncio.create_task(live_trader.poll_settlements(), name="live_settlements"))
+        tasks.append(asyncio.create_task(live_trader.poll_balance(), name="balance_poll"))
     if not args.no_ui:
-        dashboard = Dashboard(binance, kalshi, simulator, engine, args.threshold, args.window, SETTINGS.starting_balance)
+        dashboard = Dashboard(binance, kalshi, simulator, engine, args.threshold, args.window, SETTINGS.starting_balance, live_trader=live_trader)
         tasks.append(asyncio.create_task(run_dashboard(dashboard), name="dashboard"))
 
     try:

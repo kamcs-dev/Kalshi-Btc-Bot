@@ -138,6 +138,12 @@ class DailyRiskTracker:
         )
 
     @property
+    def realized_pnl(self) -> float:
+        """Current UTC-day realized P&L. Resets at midnight."""
+        self._check_rollover()
+        return self._realized_pnl
+
+    @property
     def status(self) -> str:
         self._check_rollover()
         remaining = self.daily_loss_limit + self._realized_pnl
@@ -185,6 +191,7 @@ class LiveTrader:
         self._seen_settlements_file = state_file.parent / "seen_settlements.json"
         self._live_log_file = state_file.parent / "live_trades.csv"
         self._fee_audit_done = False
+        self.current_balance: Optional[float] = None
         self._ensure_live_csv()
 
     def _ensure_live_csv(self) -> None:
@@ -444,6 +451,35 @@ class LiveTrader:
                 )
             self.positions = [p for p in self.positions if p.ticker not in newly_settled]
             self._save_seen_settlements(seen | newly_settled)
+
+    async def poll_balance(self) -> None:
+        """Async task: polls Kalshi account balance every 60s.
+
+        First poll fires immediately so the UI has data within seconds of startup.
+        On failure, keeps the last known value rather than resetting to None.
+        Logs DEBUG on routine polls; logs INFO when balance moves by >$0.10
+        (signals a real fill or settlement outside our orders).
+        """
+        first = True
+        while True:
+            if not first:
+                await asyncio.sleep(60.0)
+            first = False
+            try:
+                new_bal = await asyncio.to_thread(self.get_balance)
+                prev = self.current_balance
+                if prev is None or abs(new_bal - prev) >= 0.10:
+                    log.info(
+                        "Balance: $%.2f%s",
+                        new_bal,
+                        f" (prev ${prev:.2f})" if prev is not None else " (first poll)",
+                    )
+                else:
+                    log.debug("Balance poll: $%.2f", new_bal)
+                self.current_balance = new_bal
+            except Exception as exc:
+                log.warning("Balance poll failed: %s", exc)
+                # Keep self.current_balance unchanged on transient failure.
 
     async def poll_settlements(self) -> None:
         """Async task: checks Kalshi for settled positions every 30 seconds."""
