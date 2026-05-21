@@ -10,3 +10,12 @@ data/debug_out.log
 data/debug_stderr.log
 data/debug_stdout.log
 kalshi-key.txt
+
+# Data and runtime state
+data/bot.lock
+data/bot.log*
+data/restarts.log
+data/risk_state.json
+data/seen_settlements.json
+**/__pycache__/
+*.pyc
