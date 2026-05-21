@@ -30,6 +30,44 @@ def _ticker_range(ticker: str) -> str:
     return ticker[-12:] if len(ticker) > 12 else ticker
 
 
+def _read_paper_recent(path: Path, n: int = 10) -> list:
+    """Read last n settled paper trades from trades.csv as duck-typed objects.
+
+    Returns objects whose attributes match what _render_paper_rows(compact=True)
+    accesses: trade.signal.{timestamp,floor,ceiling}, trade.simulated_entry,
+    trade.resolved (bool), trade.simulated_pnl (float), trade.voided (bool).
+    Newest first.
+    """
+    import types
+    if not path.exists():
+        return []
+    rows: list = []
+    try:
+        with path.open(newline="", encoding="utf-8", errors="replace") as f:
+            for r in csv.DictReader(f):
+                status = r.get("resolved", "")
+                if status not in ("YES", "NO", "VOIDED"):
+                    continue
+                try:
+                    sig = types.SimpleNamespace(
+                        timestamp=float(r.get("timestamp") or 0),
+                        floor=float(r.get("floor") or 0),
+                        ceiling=float(r.get("ceiling") or 0),
+                    )
+                    rows.append(types.SimpleNamespace(
+                        signal=sig,
+                        simulated_entry=float(r.get("simulated_entry") or 0),
+                        resolved=status == "YES",
+                        simulated_pnl=float(r.get("simulated_pnl") or 0),
+                        voided=status == "VOIDED",
+                    ))
+                except (ValueError, TypeError):
+                    continue
+    except OSError:
+        pass
+    return rows[-n:][::-1]
+
+
 def _read_live_settled(path: Path) -> list[dict]:
     """Return SETTLED rows from live_trades.csv, newest first.
 
@@ -492,7 +530,7 @@ class TraderApp(App):
             )
             paper_tbl = self.query_one("#paper-trades-table", DataTable)
             paper_tbl.clear()
-            recent = list(d.simulator.recent)[::-1][:Dashboard.MAX_SIGNAL_ROWS]
+            recent = _read_paper_recent(d.simulator.log_file, Dashboard.MAX_SIGNAL_ROWS)
             if not recent:
                 paper_tbl.add_row(
                     "--", Text("No resolved trades yet", style="#565f89"),
