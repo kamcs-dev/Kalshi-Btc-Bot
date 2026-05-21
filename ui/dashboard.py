@@ -548,16 +548,17 @@ class TraderApp(App):
             live_eq = Text(no_wrap=True, justify="left")
             live_eq.append("  Live Balance: ", style="#565f89")
             live_eq.append(eq_str)
-            live_eq.append("  P&L Today: ", style="#565f89")
-            live_eq.append(f"{pnl_today:+.2f}", style=lt_pnl_col)
+            live_eq.append("   P&L: ", style="#565f89")
+            live_eq.append(f"${pnl_today:+.2f}", style=lt_pnl_col)
             if n_live_open:
                 live_eq.append(f"  (${deployed_live:.2f} in {n_live_open} open)", style="#565f89")
             self.query_one("#live-footer-equity", Static).update(live_eq)
 
             paper_eq = Text(no_wrap=True, justify="left")
-            paper_eq.append("  Paper Equity: ", style="#565f89")
-            paper_eq.append(f"${d.simulator.starting_balance:,.2f} -> ")
-            paper_eq.append(f"${equity:,.2f}  [{diff:+,.2f} | {pct:+.2f}%]", style=bal_col)
+            paper_eq.append("  Paper Balance: ", style="#565f89")
+            paper_eq.append(f"${equity:,.2f}")
+            paper_eq.append("   P&L: ", style="#565f89")
+            paper_eq.append(f"${diff:+,.2f}", style=bal_col)
             if n_open:
                 paper_eq.append(f"  (${deployed:,.2f} in {n_open} open)", style="#565f89")
             self.query_one("#paper-footer-equity", Static).update(paper_eq)
@@ -571,8 +572,8 @@ class TraderApp(App):
             st.append(str(d.simulator.total_signals))
             st.append("  |  paper P&L: ", style="#565f89")
             st.append(f"${pnl:+,.2f}", style=pnl_col)
-            st.append("  |  live P&L today: ", style="#565f89")
-            st.append(f"{pnl_today:+.2f}", style=lt_pnl_col)
+            st.append("  |  live P&L: ", style="#565f89")
+            st.append(f"${pnl_today:+.2f}", style=lt_pnl_col)
             self.query_one("#footer-status", Static).update(st)
 
         else:
