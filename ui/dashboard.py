@@ -33,14 +33,19 @@ def _ticker_range(ticker: str) -> str:
 def _read_paper_recent(path: Path, n: int = 10) -> list:
     """Read last n settled paper trades from trades.csv as duck-typed objects.
 
-    Returns objects whose attributes match what _render_paper_rows(compact=True)
-    accesses: trade.signal.{timestamp,floor,ceiling}, trade.simulated_entry,
-    trade.resolved (bool), trade.simulated_pnl (float), trade.voided (bool).
-    Newest first.
+    Returns objects whose attributes match what _render_paper_rows() accesses
+    in both compact and full modes. Newest first.
     """
     import types
     if not path.exists():
         return []
+
+    def _fv(raw: str, default):
+        try:
+            return float(raw) if raw else default
+        except (ValueError, TypeError):
+            return default
+
     rows: list = []
     try:
         with path.open(newline="", encoding="utf-8", errors="replace") as f:
@@ -60,6 +65,10 @@ def _read_paper_recent(path: Path, n: int = 10) -> list:
                         resolved=status == "YES",
                         simulated_pnl=float(r.get("simulated_pnl") or 0),
                         voided=status == "VOIDED",
+                        resolved_btc_price=_fv(r.get("resolved_btc_price", ""), None),
+                        fees=_fv(r.get("fees", ""), 0.0),
+                        kalshi_settlement_price=_fv(r.get("kalshi_settlement_price", ""), None),
+                        bitstamp_settle_price=_fv(r.get("bitstamp_settle_price", ""), None),
                     ))
                 except (ValueError, TypeError):
                     continue
