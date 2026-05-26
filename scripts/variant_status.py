@@ -28,6 +28,10 @@ VARIANTS = [
     "current_optimal",
     "max_filter",
     "current_optimal_tte",
+    "live_v2_ask55_tte7",
+    "live_v2_ask70_tte7",
+    "live_v2_tte3",
+    "live_v2_ask70",
 ]
 
 SWAP_GAP      =  5.0

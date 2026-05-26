@@ -22,6 +22,10 @@ VARIANTS = [
     "current_optimal",
     "max_filter",
     "current_optimal_tte",
+    "live_v2_ask55_tte7",
+    "live_v2_ask70_tte7",
+    "live_v2_tte3",
+    "live_v2_ask70",
 ]
 
 HISTORY_PATH = Path("data/edge_history.csv")
@@ -83,6 +87,24 @@ def main() -> None:
         n, edge_pp = variant_stats[v]
         new_row[f"{v}_n"]    = str(n)
         new_row[f"{v}_edge"] = f"{edge_pp:.1f}"
+
+    # Migrate edge_history.csv schema if new variant columns are missing
+    history_exists = HISTORY_PATH.exists() and HISTORY_PATH.stat().st_size > 0
+    if history_exists:
+        with HISTORY_PATH.open(newline="") as f:
+            existing_fields = (csv.DictReader(f).fieldnames or [])
+        missing = [c for c in HISTORY_FIELDS if c not in existing_fields]
+        if missing:
+            with HISTORY_PATH.open(newline="") as f:
+                old_rows = list(csv.DictReader(f))
+            with HISTORY_PATH.open("w", newline="") as f:
+                writer = csv.DictWriter(f, fieldnames=HISTORY_FIELDS)
+                writer.writeheader()
+                for r in old_rows:
+                    for col in HISTORY_FIELDS:
+                        r.setdefault(col, "")
+                    writer.writerow(r)
+            print(f"edge_history.csv: migrated schema (added {len(missing)} columns)")
 
     # Append to history (create with header if new)
     history_exists = HISTORY_PATH.exists() and HISTORY_PATH.stat().st_size > 0

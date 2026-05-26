@@ -104,6 +104,39 @@ SHADOW_VARIANTS: dict[str, dict] = {
         "low_vol_only":    False,
         "max_tte_minutes": 7.0,
     },
+    # live_v2 candidates: start from passed_current, add tighter ask/TTE cuts
+    "live_v2_ask55_tte7": {
+        "skip_high_vol":   True,
+        "skip_above":      True,
+        "min_ask":         0.55,
+        "straddle_only":   False,
+        "low_vol_only":    False,
+        "max_tte_minutes": 7.0,
+    },
+    "live_v2_ask70_tte7": {
+        "skip_high_vol":   True,
+        "skip_above":      True,
+        "min_ask":         0.70,
+        "straddle_only":   False,
+        "low_vol_only":    False,
+        "max_tte_minutes": 7.0,
+    },
+    "live_v2_tte3": {
+        "skip_high_vol":   True,
+        "skip_above":      True,
+        "min_ask":         0.25,
+        "straddle_only":   False,
+        "low_vol_only":    False,
+        "max_tte_minutes": 3.0,
+    },
+    "live_v2_ask70": {
+        "skip_high_vol":   True,
+        "skip_above":      True,
+        "min_ask":         0.70,
+        "straddle_only":   False,
+        "low_vol_only":    False,
+        "max_tte_minutes": None,
+    },
 }
 
 SKIPPED_FIELDS = [
