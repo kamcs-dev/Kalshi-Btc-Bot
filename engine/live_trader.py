@@ -12,6 +12,7 @@ import csv
 import datetime
 import json
 import logging
+import re
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -155,6 +156,31 @@ class DailyRiskTracker:
         )
 
 
+_MONTH_MAP = {
+    "JAN": 1, "FEB": 2, "MAR": 3, "APR": 4, "MAY": 5, "JUN": 6,
+    "JUL": 7, "AUG": 8, "SEP": 9, "OCT": 10, "NOV": 11, "DEC": 12,
+}
+_TICKER_RE = re.compile(r"[A-Z]+-(\d{2})([A-Z]{3})(\d{2})(\d{2})-")
+
+
+def _parse_ticker_expiry(ticker: str) -> Optional[datetime.datetime]:
+    """Return UTC close time from a ticker like KXBTC-26MAY2020-B77450, or None."""
+    m = _TICKER_RE.match(ticker)
+    if not m:
+        return None
+    yy, mon, dd, hh = m.group(1), m.group(2), m.group(3), m.group(4)
+    month = _MONTH_MAP.get(mon)
+    if month is None:
+        return None
+    try:
+        return datetime.datetime(
+            2000 + int(yy), month, int(dd), int(hh), 0, 0,
+            tzinfo=datetime.timezone.utc,
+        )
+    except ValueError:
+        return None
+
+
 class LiveTrader:
     """
     Places real limit orders on Kalshi for YES side of bracket markets.
@@ -193,12 +219,84 @@ class LiveTrader:
         self._fee_audit_done = False
         self.current_balance: Optional[float] = None
         self._ensure_live_csv()
+        self._hydrate_positions_from_csv()
 
     def _ensure_live_csv(self) -> None:
         self._live_log_file.parent.mkdir(parents=True, exist_ok=True)
         if not self._live_log_file.exists() or self._live_log_file.stat().st_size == 0:
             with self._live_log_file.open("w", newline="") as f:
                 csv.DictWriter(f, fieldnames=LIVE_TRADE_FIELDS).writeheader()
+
+    def _hydrate_positions_from_csv(self) -> None:
+        """Restore in-flight positions from a previous process on restart.
+
+        Reads live_trades.csv, finds PLACED rows with no matching SETTLED row,
+        and reconstructs LivePosition objects so _check_settlements() can settle them.
+        Skips positions whose market closed >30 min ago (needs backfill script instead).
+        Idempotent: never adds an order_id already in self.positions.
+        """
+        if not self._live_log_file.exists():
+            return
+
+        placed: dict[str, dict] = {}
+        settled: set[str] = set()
+        try:
+            with self._live_log_file.open(newline="", encoding="utf-8", errors="replace") as f:
+                for row in csv.DictReader(f):
+                    oid = row.get("order_id", "")
+                    if not oid:
+                        continue
+                    evt = row.get("event_type", "")
+                    if evt == "PLACED":
+                        placed[oid] = row
+                    elif evt == "SETTLED":
+                        settled.add(oid)
+        except OSError as exc:
+            log.warning("LiveTrader: could not read live_trades.csv for hydration: %s", exc)
+            return
+
+        now = datetime.datetime.now(datetime.timezone.utc)
+        cutoff = now - datetime.timedelta(minutes=30)
+        existing_ids = {p.order_id for p in self.positions}
+
+        hydrated = 0
+        for oid, row in placed.items():
+            if oid in settled or oid in existing_ids:
+                continue
+
+            ticker = row.get("ticker", "")
+            expiry = _parse_ticker_expiry(ticker)
+            if expiry is not None and expiry < cutoff:
+                log.warning(
+                    "LiveTrader: orphaned position %s (%s) closed >30 min ago at %s UTC"
+                    " -- run scripts/backfill_live_settlements.py",
+                    oid[:8], ticker, expiry.strftime("%b %d %H:%M"),
+                )
+                continue
+
+            try:
+                pos = LivePosition(
+                    order_id=oid,
+                    ticker=ticker,
+                    side=row.get("side", "yes"),
+                    count=int(row.get("count") or 1),
+                    price_cents=int(row.get("price_cents") or 0),
+                    trade_size_usd=float(row.get("trade_size_usd") or 0.0),
+                    opened_at=float(row.get("timestamp") or time.time()),
+                )
+            except (ValueError, TypeError) as exc:
+                log.warning("LiveTrader: could not reconstruct position %s: %s", oid[:8], exc)
+                continue
+
+            self.positions.append(pos)
+            existing_ids.add(oid)
+            hydrated += 1
+
+        if hydrated:
+            log.info(
+                "LiveTrader: hydrated %d orphaned position(s) from live_trades.csv on startup",
+                hydrated,
+            )
 
     def _append_live_row(self, row: dict) -> None:
         try:
