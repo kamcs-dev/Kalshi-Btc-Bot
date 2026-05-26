@@ -32,7 +32,7 @@ KALSHI_BASE_URL = "https://api.elections.kalshi.com"
 
 LIVE_TRADE_FIELDS = [
     "event_type", "timestamp", "order_id", "ticker",
-    "side", "count", "price_cents", "trade_size_usd",
+    "side", "count", "price_cents", "quoted_ask_cents", "trade_size_usd",
     "result", "pnl_usd",
 ]
 
@@ -226,6 +226,42 @@ class LiveTrader:
         if not self._live_log_file.exists() or self._live_log_file.stat().st_size == 0:
             with self._live_log_file.open("w", newline="") as f:
                 csv.DictWriter(f, fieldnames=LIVE_TRADE_FIELDS).writeheader()
+        else:
+            self._migrate_live_csv_schema()
+
+    def _migrate_live_csv_schema(self) -> None:
+        """Add quoted_ask_cents column to live_trades.csv if not already present.
+
+        PLACED rows are backfilled with price_cents (best guess before any bid
+        buffer existed). SETTLED rows get empty string. No-op if up to date.
+        """
+        try:
+            with self._live_log_file.open(newline="", encoding="utf-8", errors="replace") as f:
+                reader = csv.DictReader(f)
+                if reader.fieldnames and "quoted_ask_cents" in reader.fieldnames:
+                    return  # already current schema
+                rows = [dict(r) for r in reader]
+        except OSError as exc:
+            log.warning("LiveTrader: could not read live_trades.csv for migration: %s", exc)
+            return
+
+        for row in rows:
+            if row.get("event_type") == "PLACED":
+                row["quoted_ask_cents"] = row.get("price_cents", "")
+            else:
+                row["quoted_ask_cents"] = ""
+
+        try:
+            with self._live_log_file.open("w", newline="") as f:
+                writer = csv.DictWriter(f, fieldnames=LIVE_TRADE_FIELDS, extrasaction="ignore")
+                writer.writeheader()
+                writer.writerows(rows)
+            log.info(
+                "LiveTrader: migrated live_trades.csv schema -- added quoted_ask_cents (%d rows)",
+                len(rows),
+            )
+        except OSError as exc:
+            log.warning("LiveTrader: could not write migrated live_trades.csv: %s", exc)
 
     def _hydrate_positions_from_csv(self) -> None:
         """Restore in-flight positions from a previous process on restart.
@@ -411,6 +447,7 @@ class LiveTrader:
                 "side": "yes",
                 "count": count,
                 "price_cents": price_cents,
+                "quoted_ask_cents": round(ask * 100),
                 "trade_size_usd": f"{self.trade_size_usd:.2f}",
                 "result": "",
                 "pnl_usd": "",
@@ -531,6 +568,7 @@ class LiveTrader:
                     "side": "",
                     "count": "",
                     "price_cents": "",
+                    "quoted_ask_cents": "",
                     "trade_size_usd": "",
                     "result": result.upper(),
                     "pnl_usd": f"{pnl:.4f}",
