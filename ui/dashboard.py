@@ -549,7 +549,7 @@ class TraderApp(App):
             )
             trades_tbl = self.query_one("#trades-table", DataTable)
             trades_tbl.clear()
-            recent = list(d.simulator.recent)[::-1][:Dashboard.MAX_SIGNAL_ROWS]
+            recent = _read_paper_recent(d.simulator.log_file, Dashboard.MAX_SIGNAL_ROWS)
             if not recent:
                 trades_tbl.add_row(
                     "--", Text("No resolved trades yet", style="#565f89"),
