@@ -195,10 +195,12 @@ class LiveTrader:
         max_position_usd: float = 50.0,
         daily_loss_limit: float = 20.0,
         risk_state_file: Optional[Path] = None,
+        bid_buffer_cents: int = 2,
     ):
         self.api_key_id = api_key_id
         self.trade_size_usd = trade_size_usd
         self.max_position_usd = max_position_usd
+        self.bid_buffer_cents = bid_buffer_cents
         self.positions: list[LivePosition] = []
         self._session = requests.Session()
 
@@ -422,21 +424,23 @@ class LiveTrader:
             log.warning("LIVE_ORDER skipped: no ask price for %s (ask=%s)", signal.market_id, ask)
             return
 
-        price_cents = max(1, min(99, round(ask * 100)))
-        count = max(1, round(self.trade_size_usd / ask))
+        quoted_ask_cents = round(ask * 100)
+        bid_price_cents = min(99, max(1, quoted_ask_cents + self.bid_buffer_cents))
+        count = max(1, round(self.trade_size_usd / ask))  # size on observed ask, not buffered
 
         log.info(
-            "LIVE_ORDER  %s  ask=%.4f → %dc  count=%d  size=$%.2f",
-            signal.market_id, ask, price_cents, count, self.trade_size_usd,
+            "LIVE PLACED: %s  %d @ %dc  (ask=%dc, buffer=+%dc, size=$%.2f)",
+            signal.market_id, count, bid_price_cents,
+            quoted_ask_cents, self.bid_buffer_cents, self.trade_size_usd,
         )
-        order_id = self.place_order(signal.market_id, "yes", count, price_cents)
+        order_id = self.place_order(signal.market_id, "yes", count, bid_price_cents)
         if order_id:
             self.positions.append(LivePosition(
                 order_id=order_id,
                 ticker=signal.market_id,
                 side="yes",
                 count=count,
-                price_cents=price_cents,
+                price_cents=bid_price_cents,
                 trade_size_usd=self.trade_size_usd,
             ))
             self._append_live_row({
@@ -446,8 +450,8 @@ class LiveTrader:
                 "ticker": signal.market_id,
                 "side": "yes",
                 "count": count,
-                "price_cents": price_cents,
-                "quoted_ask_cents": round(ask * 100),
+                "price_cents": bid_price_cents,
+                "quoted_ask_cents": quoted_ask_cents,
                 "trade_size_usd": f"{self.trade_size_usd:.2f}",
                 "result": "",
                 "pnl_usd": "",

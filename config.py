@@ -56,6 +56,7 @@ class Settings:
     max_live_position_usd: float
     daily_loss_limit: float
     max_price_feed_staleness_sec: int
+    live_bid_buffer_cents: int
 
 
 def load_settings() -> Settings:
@@ -89,6 +90,7 @@ def load_settings() -> Settings:
         max_live_position_usd=_float("MAX_LIVE_POSITION", 50.0),
         daily_loss_limit=_float("DAILY_LOSS_LIMIT", 20.0),
         max_price_feed_staleness_sec=_int("MAX_PRICE_FEED_STALENESS_SEC", 60),
+        live_bid_buffer_cents=_int("LIVE_BID_BUFFER_CENTS", 2),
     )
 
 

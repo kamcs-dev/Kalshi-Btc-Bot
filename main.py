@@ -173,6 +173,7 @@ async def amain(args: argparse.Namespace) -> None:
             max_position_usd=SETTINGS.max_live_position_usd,
             daily_loss_limit=SETTINGS.daily_loss_limit,
             risk_state_file=SETTINGS.log_file.parent / "risk_state.json",
+            bid_buffer_cents=SETTINGS.live_bid_buffer_cents,
         )
         log.warning("LIVE TRADING ENABLED — real orders will be placed on Kalshi")
 
