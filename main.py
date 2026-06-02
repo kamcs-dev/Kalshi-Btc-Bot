@@ -185,6 +185,7 @@ async def amain(args: argparse.Namespace) -> None:
         SETTINGS.min_entry_price,
         skipped_log=SETTINGS.log_file.parent / "skipped.csv",
         shadow_logger=shadow_logger,
+        live_filter_variant=SETTINGS.live_filter_variant,
     )
 
     tasks = [

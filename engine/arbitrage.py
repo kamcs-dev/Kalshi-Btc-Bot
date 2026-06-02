@@ -267,6 +267,7 @@ class ArbitrageEngine:
         hourly_vol: float = HOURLY_VOL,
         skipped_log: Optional[Path] = None,
         shadow_logger: Optional[Any] = None,
+        live_filter_variant: str = "current",
     ):
         self.binance = binance
         self.kalshi = kalshi
@@ -282,6 +283,24 @@ class ArbitrageEngine:
         # Set to the contract's expiry_time when a signal fires, so the same
         # ticker cannot fire again until the contract expires.
         self._blocked_until: dict[str, float] = {}
+
+        vcfg = SHADOW_VARIANTS.get(live_filter_variant)
+        if vcfg is None:
+            raise ValueError(
+                f"Unknown LIVE_FILTER_VARIANT {live_filter_variant!r}; "
+                f"valid choices: {list(SHADOW_VARIANTS)}"
+            )
+        self._live_variant_cfg = vcfg
+        self._live_filter_variant_name = live_filter_variant
+        log.info(
+            "Live filter variant: %s  (min_ask=%.2f  straddle_only=%s"
+            "  max_tte=%s  low_vol_only=%s)",
+            live_filter_variant,
+            vcfg["min_ask"],
+            vcfg["straddle_only"],
+            vcfg.get("max_tte_minutes"),
+            vcfg["low_vol_only"],
+        )
         self._ensure_skipped_csv()
 
     def _ensure_skipped_csv(self) -> None:
@@ -563,6 +582,24 @@ class ArbitrageEngine:
 
         if market.yes_ask is not None and market.yes_ask < MIN_ASK_FOR_TRADE:
             self._log_skipped(market, now, implied, divergence, minutes_to_expiry, "ASK_LT_25")
+            return None
+
+        # Variant-specific cuts — derived directly from SHADOW_VARIANTS[live_filter_variant]
+        # so the live path and shadow evaluation can never drift.
+        vcfg = self._live_variant_cfg
+        if vcfg["max_tte_minutes"] is not None and (
+            minutes_to_expiry is None or minutes_to_expiry > vcfg["max_tte_minutes"]
+        ):
+            self._log_skipped(market, now, implied, divergence, minutes_to_expiry, "VARIANT_TTE_TOO_HIGH")
+            return None
+        if market.yes_ask is not None and market.yes_ask < vcfg["min_ask"]:
+            self._log_skipped(market, now, implied, divergence, minutes_to_expiry, "VARIANT_ASK_TOO_LOW")
+            return None
+        if vcfg["straddle_only"] and bracket_position != "STRADDLE":
+            self._log_skipped(market, now, implied, divergence, minutes_to_expiry, "VARIANT_NOT_STRADDLE")
+            return None
+        if vcfg["low_vol_only"] and vol_15m >= LOW_VOL_THRESHOLD:
+            self._log_skipped(market, now, implied, divergence, minutes_to_expiry, "VARIANT_NOT_LOW_VOL")
             return None
 
         # Block this ticker until the contract expires so we never emit a second
