@@ -220,6 +220,7 @@ class LiveTrader:
         self._live_log_file = state_file.parent / "live_trades.csv"
         self._fee_audit_done = False
         self.current_balance: Optional[float] = None
+        self._session_start_ts = time.time()
         self._ensure_live_csv()
         self._hydrate_positions_from_csv()
 
@@ -514,6 +515,7 @@ class LiveTrader:
         path_base = "/trade-api/v2/portfolio/settlements"
         cursor = ""
         newly_settled: Set[str] = set()
+        n_skipped_first_poll = 0
 
         while True:
             qs = f"min_ts={min_ts}&limit=100"
@@ -532,9 +534,16 @@ class LiveTrader:
                 if ticker not in open_tickers or ticker in seen:
                     continue
 
-                if is_first_poll:
+                pos = open_tickers[ticker]
+
+                if is_first_poll and pos.opened_at < self._session_start_ts:
+                    # Pre-session position (placed before this process started, recovered
+                    # via hydration): skip to avoid double-counting a settlement that may
+                    # already have been recorded in a prior session.
                     newly_settled.add(ticker)
+                    n_skipped_first_poll += 1
                     continue
+                # Same-session position OR non-first-poll: record normally.
 
                 result = (s.get("market_result") or "").lower()
                 revenue_cents = int(s.get("revenue") or 0)
@@ -542,7 +551,6 @@ class LiveTrader:
                 fee_cost = float(s.get("fee_cost") or 0)
                 pnl = revenue_cents / 100.0 - yes_cost - fee_cost
 
-                pos = open_tickers[ticker]
                 settle_c = 100 if result == "yes" else 0
 
                 if not self._fee_audit_done:
@@ -584,10 +592,12 @@ class LiveTrader:
                 break
 
         if newly_settled:
-            if is_first_poll:
+            if is_first_poll and n_skipped_first_poll:
+                n_recorded = len(newly_settled) - n_skipped_first_poll
                 log.info(
-                    "First settlement poll of %s — marking %d pre-existing settlement(s) as seen, skipping P&L recording",
-                    DailyRiskTracker._today_utc(), len(newly_settled),
+                    "First settlement poll of %s — skipped %d pre-session settlement(s)"
+                    " (no P&L recorded); recorded %d same-session settlement(s) normally",
+                    DailyRiskTracker._today_utc(), n_skipped_first_poll, n_recorded,
                 )
             self.positions = [p for p in self.positions if p.ticker not in newly_settled]
             self._save_seen_settlements(seen | newly_settled)
