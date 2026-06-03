@@ -31,7 +31,7 @@ KALSHI_BASE_URL = "https://api.elections.kalshi.com"
 
 LIVE_TRADE_FIELDS = [
     "event_type", "timestamp", "order_id", "ticker",
-    "side", "count", "price_cents", "trade_size_usd",
+    "side", "count", "price_cents", "quoted_ask_cents", "trade_size_usd",
     "result", "pnl_usd",
 ]
 
@@ -162,12 +162,13 @@ def _settled_row(placed: dict, result: str, pnl: float, ts: float) -> dict:
         "timestamp":      f"{ts:.3f}",
         "order_id":       placed["order_id"],
         "ticker":         placed["ticker"],
-        "side":           "",
-        "count":          "",
-        "price_cents":    "",
-        "trade_size_usd": "",
-        "result":         result,
-        "pnl_usd":        f"{pnl:.4f}",
+        "side":             "",
+        "count":            "",
+        "price_cents":      "",
+        "quoted_ask_cents": "",
+        "trade_size_usd":   "",
+        "result":           result,
+        "pnl_usd":          f"{pnl:.4f}",
     }
 
 
