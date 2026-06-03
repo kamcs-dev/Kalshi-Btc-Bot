@@ -481,30 +481,32 @@ class LiveTrader:
         except OSError as exc:
             log.warning("Could not save seen_settlements: %s", exc)
 
+    def _already_settled_order_ids(self) -> Set[str]:
+        """Return order_ids that already have a SETTLED row in live_trades.csv."""
+        settled: Set[str] = set()
+        try:
+            with self._live_log_file.open(newline="", encoding="utf-8", errors="replace") as f:
+                for row in csv.DictReader(f):
+                    if row.get("event_type") == "SETTLED":
+                        oid = row.get("order_id", "")
+                        if oid:
+                            settled.add(oid)
+        except OSError:
+            pass
+        return settled
+
     def _check_settlements(self) -> None:
         """Fetch today's settlements from Kalshi and record new ones in the risk tracker.
 
         Runs synchronously in a thread pool so it doesn't block the event loop.
-        Each ticker settles exactly once; we use ticker as the deduplication key,
-        reset daily (matches DailyRiskTracker's UTC-day window).
+        Uses live_trades.csv as the authoritative dedup record: an order_id that
+        already has a SETTLED row is skipped regardless of restart or session history.
         """
         if not self.positions:
             return
 
         open_tickers: dict[str, LivePosition] = {p.ticker: p for p in self.positions}
-
-        # Detect first poll of this UTC day (file absent or from a previous day).
-        sf = self._seen_settlements_file
-        is_first_poll = not sf.exists()
-        if not is_first_poll:
-            try:
-                is_first_poll = (
-                    json.loads(sf.read_text(encoding="utf-8")).get("date")
-                    != DailyRiskTracker._today_utc()
-                )
-            except (OSError, json.JSONDecodeError):
-                is_first_poll = True
-
+        already_settled = self._already_settled_order_ids()
         seen = self._load_seen_settlements()
 
         today_midnight = datetime.datetime.now(datetime.timezone.utc).replace(
@@ -515,7 +517,6 @@ class LiveTrader:
         path_base = "/trade-api/v2/portfolio/settlements"
         cursor = ""
         newly_settled: Set[str] = set()
-        n_skipped_first_poll = 0
 
         while True:
             qs = f"min_ts={min_ts}&limit=100"
@@ -536,14 +537,11 @@ class LiveTrader:
 
                 pos = open_tickers[ticker]
 
-                if is_first_poll and pos.opened_at < self._session_start_ts:
-                    # Pre-session position (placed before this process started, recovered
-                    # via hydration): skip to avoid double-counting a settlement that may
-                    # already have been recorded in a prior session.
+                if pos.order_id in already_settled:
+                    # Already recorded in live_trades.csv — skip to avoid double-count.
+                    log.debug("poll_settlements: %s already in CSV, skipping", ticker)
                     newly_settled.add(ticker)
-                    n_skipped_first_poll += 1
                     continue
-                # Same-session position OR non-first-poll: record normally.
 
                 result = (s.get("market_result") or "").lower()
                 revenue_cents = int(s.get("revenue") or 0)
@@ -592,15 +590,9 @@ class LiveTrader:
                 break
 
         if newly_settled:
-            if is_first_poll and n_skipped_first_poll:
-                n_recorded = len(newly_settled) - n_skipped_first_poll
-                log.info(
-                    "First settlement poll of %s — skipped %d pre-session settlement(s)"
-                    " (no P&L recorded); recorded %d same-session settlement(s) normally",
-                    DailyRiskTracker._today_utc(), n_skipped_first_poll, n_recorded,
-                )
             self.positions = [p for p in self.positions if p.ticker not in newly_settled]
-            self._save_seen_settlements(seen | newly_settled)
+        # Always save so the date field stays current, preventing stale reads.
+        self._save_seen_settlements(seen | newly_settled)
 
     async def poll_balance(self) -> None:
         """Async task: polls Kalshi account balance every 60s.
