@@ -426,7 +426,29 @@ class ArbitrageEngine:
                     elif m.yes_ask is not None and m.yes_ask < MIN_ASK_FOR_TRADE:
                         reason = f"ASK_LT_25 ({m.yes_ask:.1%} < {MIN_ASK_FOR_TRADE:.1%})"
                     else:
-                        reason = "SIGNAL"
+                        # Variant-specific cuts — read from same config as live filter.
+                        vcfg = self._live_variant_cfg
+                        if m.ceiling <= price:
+                            bp = "BELOW"
+                        elif m.strike > price:
+                            bp = "ABOVE"
+                        else:
+                            bp = "STRADDLE"
+                        if vcfg["max_tte_minutes"] is not None and (
+                            tte_min is None or tte_min > vcfg["max_tte_minutes"]
+                        ):
+                            reason = (
+                                f"VARIANT_TTE_HIGH ({tte_min:.0f}m > {vcfg['max_tte_minutes']:.0f}m)"
+                                if tte_min is not None else "VARIANT_TTE_HIGH (no expiry)"
+                            )
+                        elif m.yes_ask is not None and m.yes_ask < vcfg["min_ask"]:
+                            reason = f"VARIANT_ASK_LOW ({m.yes_ask:.0%} < {vcfg['min_ask']:.0%})"
+                        elif vcfg["straddle_only"] and bp != "STRADDLE":
+                            reason = "VARIANT_NOT_STRADDLE"
+                        elif vcfg["low_vol_only"] and vol_15m is not None and vol_15m >= LOW_VOL_THRESHOLD:
+                            reason = "VARIANT_NOT_LOWVOL"
+                        else:
+                            reason = "SIGNAL"
             out.append({
                 "ticker": m.ticker,
                 "floor": m.strike,
