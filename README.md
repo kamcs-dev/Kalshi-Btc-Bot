@@ -2,7 +2,7 @@
 
 A research project that built, validated, and live-tested an algorithmic
 trading strategy for [Kalshi](https://kalshi.com) hourly Bitcoin price-bracket
-prediction markets — and reached a clean, well-documented negative result.
+prediction markets, and reached a clean, well-documented negative result.
 
 The strategy has a real, measurable edge in simulation. That edge does **not**
 survive live execution, for a structural reason this project pinned down with
@@ -21,7 +21,7 @@ was reached.
 - **In live trading:** three independent configurations, all net-negative,
   losing ~$24 total over three weeks at $1/trade.
 - **Why:** the simulated edge assumes you fill at the quoted ask. On a real
-  order book you don't — your limit orders fill mainly when the counterparty is
+  order book you don't. Your limit orders fill mainly when the counterparty is
   right (the losers) and go unfilled when they're wrong (the winners). The edge
   is real; it just belongs to whoever is on the other side of the fill.
 - **Outcome:** the experiment answered its question. The strategy as designed is
@@ -33,8 +33,8 @@ was reached.
 ## The strategy
 
 Kalshi lists hourly markets on whether BTC will close inside a given $100 price
-bracket (e.g. "$67,300–$67,400"). Each bracket trades as a YES/NO contract that
-settles at $1 or $0.
+bracket (e.g. "$67,300 to $67,400"). Each bracket trades as a YES/NO contract
+that settles at $1 or $0.
 
 The bot:
 
@@ -62,10 +62,10 @@ into making the test trustworthy:
 
 - **Three parallel evaluation tracks.** Every market tick is scored three ways
   simultaneously:
-  - **Live** — real orders, real money, the ground truth.
-  - **Paper** — a simulator that assumes instant fills at the quoted ask (the
+  - **Live:** real orders, real money, the ground truth.
+  - **Paper:** a simulator that assumes instant fills at the quoted ask (the
     optimistic baseline).
-  - **Shadow** — a logger that scores **twelve** filter variants in parallel
+  - **Shadow:** a logger that scores **twelve** filter variants in parallel
     against real settlements, so new filter ideas can be evaluated on historical
     signal flow *before* risking money.
 
@@ -76,7 +76,7 @@ into making the test trustworthy:
   worthless.
 
 - **Risk infrastructure.** A daily loss kill-switch, position caps, fixed small
-  sizing, and a strict "stop and re-evaluate at N trades" validation protocol —
+  sizing, and a strict "stop and re-evaluate at N trades" validation protocol,
   enforced even when the in-the-moment temptation was to keep going.
 
 - **A research harness.** Scripts to compute edge by bucket (ask, time-to-expiry,
@@ -84,7 +84,7 @@ into making the test trustworthy:
   variant's edge trajectory over time.
 
 The trading code is a few hundred lines. The bookkeeping, validation, and
-analysis around it are most of the repository — because that's what makes a
+analysis around it are most of the repository, because that's what makes a
 negative result *credible* instead of just discouraging.
 
 ---
@@ -94,16 +94,16 @@ negative result *credible* instead of just discouraging.
 The investigation ran over several weeks. The short version:
 
 **1. Simulation looked good.** The best filter showed a persistent ~+12pp edge in
-shadow across every rolling time window — stable, not a small-sample fluke.
+shadow across every rolling time window: stable, not a small-sample fluke.
 
-**2. Live trading lost money — repeatably.** Three configurations were tested with
+**2. Live trading lost money, repeatably.** Three configurations were tested with
 strict pre-committed stop rules:
 
 | Configuration                         | Live edge | Net result |
 |---------------------------------------|-----------|------------|
-| Loose filter, no execution buffer     | −5.0pp    | ~−$17      |
-| Loose filter, +2¢ bid buffer          | −3.6pp    | ~−$5       |
-| Tight filter, +2¢ bid buffer          | −3.8pp    | ~−$1.59    |
+| Loose filter, no execution buffer     | -5.0pp    | ~-$17      |
+| Loose filter, +2c bid buffer          | -3.6pp    | ~-$5       |
+| Tight filter, +2c bid buffer          | -3.8pp    | ~-$1.59    |
 
 Each run was stopped at its checkpoint when the edge came back negative.
 
@@ -112,23 +112,23 @@ shadow vs. live over the *same window*:
 
 - Shadow win rate: **~79%**
 - Live win rate: **~55%**
-- A ~23-point win-rate gap, equivalent to roughly **−16pp of execution friction.**
+- A ~23-point win-rate gap, equivalent to roughly **-16pp of execution friction.**
 
 This isn't price slippage. The trades that actually *filled* were disproportionately
-the ones the market was correct to sell — and the high-confidence winners went
+the ones the market was correct to sell, and the high-confidence winners went
 *unfilled*. The unfilled orders, when checked against settlement, won far more often
 than the filled ones. The counterparty on a retail exchange only trades with you
 when they think you're wrong.
 
 **4. The edge is real but not yours to capture.** Sub-bucket analysis (e.g. by
-time-to-expiry) showed apparent live "edges" that vanished in shadow — meaning they
+time-to-expiry) showed apparent live "edges" that vanished in shadow, meaning they
 were artifacts of *where adverse selection happened to be weakest in a small sample*,
 not durable strategy structure. There was no filter that escaped the problem,
 because the problem lives at the order-placement layer, not the signal layer.
 
 **Conclusion:** retail limit orders on Kalshi BTC hourly brackets get adversely
 selected, and the model's edge is not large enough to overcome it. The strategy is
-not viable as built. Reaching that conclusion cost ~$24 — kept small by the
+not viable as built. Reaching that conclusion cost ~$24, kept small by the
 sizing and stop-rule discipline.
 
 ---
@@ -141,7 +141,7 @@ useful as an engineering artifact:
 - A full async market-data and execution pipeline against a real exchange API
   (RSA-PSS authenticated).
 - A rigorous A/B/shadow validation methodology that separates *model edge* from
-  *execution reality* — the exact distinction most retail strategies never test.
+  *execution reality*, the exact distinction most retail strategies never test.
 - Disciplined experimental practice: pre-committed stop rules, small sizing,
   one-variable-at-a-time changes, and the willingness to accept and document a
   negative result rather than rationalize continuing.
@@ -173,16 +173,16 @@ scripts/
 
 ## Tech
 
-Python 3.11+ · asyncio · scipy (probability model) · Textual (terminal UI) ·
-Kalshi CLOB API (RSA-PSS auth) · Bitstamp WebSocket (BTC price feed)
+Python 3.11+, asyncio, scipy (probability model), Textual (terminal UI),
+Kalshi CLOB API (RSA-PSS auth), Bitstamp WebSocket (BTC price feed).
 
 ## Running it
 
 Configuration (API keys, trade size, filter selection, risk limits) is supplied
-via a local `.env` file and an RSA private key — **neither is included in this
+via a local `.env` file and an RSA private key. **Neither is included in this
 repository.** Trade-history and runtime data are likewise excluded.
 
-> ⚠️ This is research code documenting a strategy that **loses money live.** It is
+> This is research code documenting a strategy that **loses money live.** It is
 > published as an engineering and methodology artifact, not as something to run
 > with real funds. Prediction-market trading carries real financial risk.
 
@@ -190,8 +190,8 @@ repository.** Trade-history and runtime data are likewise excluded.
 
 ## Status
 
-**Complete.** The research question — *does this strategy have a live edge that
-survives execution?* — has been answered: no, due to adverse selection. The
+**Complete.** The research question, *does this strategy have a live edge that
+survives execution?*, has been answered: no, due to adverse selection. The
 codebase is preserved as a record of the experiment and its methodology.
 
 One open question is noted for any future continuation: the failure is at the
