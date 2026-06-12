@@ -20,3 +20,5 @@ data/seen_settlements.json
 **/__pycache__/
 *.pyc
 data/
+CLAUDE.md
+CATCHUP.md
