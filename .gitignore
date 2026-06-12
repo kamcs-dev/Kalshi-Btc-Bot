@@ -19,3 +19,4 @@ data/risk_state.json
 data/seen_settlements.json
 **/__pycache__/
 *.pyc
+data/

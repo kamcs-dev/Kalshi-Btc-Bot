@@ -1,4 +1,0 @@
-2026-05-01 17:58:42,271 INFO feeds.kalshi: Kalshi: discovered 483 markets, 12 active (ABOVE/BELOW with quotes)
-2026-05-01 17:58:42,704 WARNING feeds.binance: binance WS rejected: HTTP 451 -- reconnecting in 1.0s
-2026-05-01 17:58:42,704 WARNING feeds.binance: Switching BTC price feed to Bitstamp fallback (Binance returned HTTP 451)
-2026-05-01 17:58:43,237 INFO feeds.binance: bitstamp WS connected (wss://ws.bitstamp.net)
